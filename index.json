@@ -1,7 +1,7 @@
 {
   "format": "caelestia-plugin-index",
   "version": 1,
-  "generated": "2026-11-30T04:37:56Z",
+  "generated": "2026-12-04T16:20:14Z",
   "plugins": [
     {
       "id": "caelestia-assistant",
@@ -246,7 +246,7 @@
       "id": "wallpaper-depth",
       "path": "plugins/wallpaper-depth",
       "name": "Wallpaper Depth",
-      "description": "Estimates a depth map for the current wallpaper on this machine, then redraws its foreground above the desktop so widgets, icons and the clock sit behind hills, desks and buildings.",
+      "description": "Estimates a depth map for the current wallpaper on this machine, then redraws its foreground above the desktop so widgets, icons and the clock sit behind hills, desks and buildings. Add it to bar from Toggle & Rearrange.",
       "icon": "layers",
       "mediaurl": "preview.jpg",
       "screenshots": [
