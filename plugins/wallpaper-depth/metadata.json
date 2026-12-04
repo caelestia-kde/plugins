@@ -1,7 +1,7 @@
 {
   "id": "wallpaper-depth",
   "name": "Wallpaper Depth",
-  "description": "Estimates a depth map for the current wallpaper on this machine, then redraws its foreground above the desktop so widgets, icons and the clock sit behind hills, desks and buildings.",
+  "description": "Estimates a depth map for the current wallpaper on this machine, then redraws its foreground above the desktop so widgets, icons and the clock sit behind hills, desks and buildings. Add it to bar from Toggle & Rearrange.",
   "icon": "layers",
   "mediaurl": "preview.jpg",
   "screenshots": [
