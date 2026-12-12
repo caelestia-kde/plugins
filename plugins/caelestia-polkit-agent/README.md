@@ -10,6 +10,18 @@ Material You card.
 - Password-only mode when fprintd is missing or has no enrolled fingerprints.
 - 52 UI languages, selected from the system locale.
 
+## Disable the stock agent
+
+On Plasma 6 the KDE agent is a user service that a re-login starts again unless it is masked:
+
+```bash
+systemctl --user stop plasma-polkit-agent.service
+systemctl --user mask plasma-polkit-agent.service
+```
+
+If another agent still owns the polkit subject, the plugin cannot register and shows a desktop
+notification saying so.
+
 ## Requirements
 
 - Quickshell ≥ 0.3 (`Quickshell.Services.Polkit`).
