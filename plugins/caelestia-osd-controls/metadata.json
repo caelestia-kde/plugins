@@ -1,0 +1,46 @@
+{
+  "id": "caelestia-osd-controls",
+  "name": "Caelestia OSD Controls",
+  "description": "Material quick controls as a Caelestia bar widget and popout: volume and output picker, microphone and input picker, brightness, theme and night mode.",
+  "version": "1.1.0",
+  "type": "quickshell",
+  "author": {
+    "name": "dev-eber",
+    "url": "https://github.com/dev-eber"
+  },
+  "license": "MIT",
+  "icon": "tune",
+  "mediaurl": "docs/screenshots/en/output-menu.png",
+  "screenshots": [
+    "docs/screenshots/en/output.png",
+    "docs/screenshots/en/output-menu.png",
+    "docs/screenshots/en/mic-menu.png",
+    "docs/screenshots/en/brightness.png"
+  ],
+  "keywords": [
+    "osd",
+    "audio",
+    "volume",
+    "microphone",
+    "brightness",
+    "theme",
+    "night-mode",
+    "material"
+  ],
+  "homepage": "https://github.com/dev-eber/caelestia-osd-controls",
+  "repository": "https://github.com/dev-eber/caelestia-osd-controls",
+  "shell-compat": {
+    "min": "2.8.0"
+  },
+  "restart": false,
+  "barWidgets": [
+    {
+      "id": "caelestiaOsdControls",
+      "name": "OSD Controls",
+      "icon": "tune",
+      "defaultZone": "right",
+      "component": "BarWidget.qml",
+      "popout": "Popout.qml"
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQml
+import Quickshell
+import QtQuick.Layouts
+import Caelestia.Config
+import qs.components
+import qs.components.controls
+import qs.services
+import qs.utils
+import "i18n.js" as I18n
+
+ColumnLayout {
+    id: root
+
+    property var monitor
+
+    readonly property string lang: I18n.detect(`${Quickshell.env("LC_ALL") || Quickshell.env("LC_MESSAGES") || Quickshell.env("LANG") || Qt.locale().name || "en"}`)
+
+    function t(key) {
+        const args = [root.lang, key];
+        for (let i = 1; i < arguments.length; i++)
+            args.push(arguments[i]);
+        return I18n.t.apply(null, args);
+    }
+
+    implicitWidth: Tokens.sizes.osd.sliderWidth
+    spacing: Math.floor(Tokens.spacing.extraSmall / 2)
+
+    function brightnessIcon(value: real): string {
+        if (value <= 0.2)
+            return "brightness_low";
+        if (value >= 0.8)
+            return "brightness_high";
+        return "brightness_medium";
+    }
+
+    StyledRect {
+        id: brightnessCapsule
+
+        Layout.fillWidth: true
+        implicitHeight: Tokens.sizes.osd.sliderHeight
+        color: Colours.layer(Colours.palette.m3surfaceContainer, 2)
+        topLeftRadius: Tokens.rounding.full
+        topRightRadius: Tokens.rounding.full
+        bottomLeftRadius: Tokens.rounding.medium / 2
+        bottomRightRadius: Tokens.rounding.medium / 2
+
+        CustomMouseArea {
+            anchors.fill: parent
+
+            function onWheel(event: WheelEvent) {
+                if (!root.monitor)
+                    return;
+                if (event.angleDelta.y > 0)
+                    root.monitor.stepBrightness(GlobalConfig.services.brightnessIncrement);
+                else if (event.angleDelta.y < 0)
+                    root.monitor.stepBrightness(-GlobalConfig.services.brightnessIncrement);
+            }
+
+            FilledSlider {
+                anchors.fill: parent
+
+                trackColour: "transparent"
+                bottomRadius: Tokens.rounding.medium / 2
+                icon: root.brightnessIcon(value)
+                value: root.monitor?.brightness ?? 0
+                animationMode: Config.osd.sliderAnimation
+                onMoved: root.monitor?.setBrightness(value)
+            }
+        }
+    }
+
+    StyledRect {
+        id: themeButton
+
+        property bool hovered: themeState.containsMouse
+
+        Layout.fillWidth: true
+        implicitHeight: Tokens.sizes.osd.sliderWidth
+        color: Colours.palette.m3inverseSurface
+        topLeftRadius: Tokens.rounding.medium / 2
+        topRightRadius: Tokens.rounding.medium / 2
+        bottomLeftRadius: Tokens.rounding.medium / 2
+        bottomRightRadius: Tokens.rounding.medium / 2
+
+        MaterialIcon {
+            anchors.centerIn: parent
+            animate: true
+            fill: 0
+            text: Colours.light ? "light_mode" : "dark_mode"
+            color: Colours.palette.m3inverseOnSurface
+            fontStyle.pointSize: Tokens.font.icon.medium.pointSize
+        }
+
+        StateLayer {
+            id: themeState
+
+            anchors.fill: parent
+            radius: parent.radius
+            onClicked: Colours.setMode(Colours.light ? "dark" : "light")
+        }
+
+        Tooltip {
+            parent: root.Window.contentItem
+            target: themeButton
+            text: root.t(Colours.light ? "themeToDark" : "themeToLight")
+        }
+    }
+
+    StyledRect {
+        id: nightButton
+
+        property bool hovered: nightState.containsMouse
+
+        Layout.fillWidth: true
+        implicitHeight: Tokens.sizes.osd.sliderWidth
+        color: Colours.palette.m3inverseSurface
+        topLeftRadius: Tokens.rounding.medium / 2
+        topRightRadius: Tokens.rounding.medium / 2
+        bottomLeftRadius: Tokens.rounding.full
+        bottomRightRadius: Tokens.rounding.full
+
+        MaterialIcon {
+            anchors.centerIn: parent
+            animate: true
+            fill: 0
+            text: "moon_stars"
+            color: HyprSunset.active ? Colours.palette.m3primary : Colours.palette.m3inverseOnSurface
+            fontStyle.pointSize: Tokens.font.icon.medium.pointSize
+        }
+
+        StateLayer {
+            id: nightState
+
+            anchors.fill: parent
+            radius: parent.radius
+            onClicked: {
+                if (HyprSunset.available) {
+                    HyprSunset.toggleNightLight();
+                    return;
+                }
+                Notifs.addShellNotification({
+                    appName: root.t("pluginName"),
+                    summary: root.t("nightUnavailableTitle"),
+                    body: root.t("nightUnavailableBody"),
+                    materialIcon: "error",
+                    resident: false
+                });
+            }
+        }
+
+        Tooltip {
+            parent: root.Window.contentItem
+            target: nightButton
+            text: root.t(HyprSunset.active ? "nightOff" : "nightOn")
+        }
+    }
+}
