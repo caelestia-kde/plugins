@@ -20,8 +20,8 @@ import "i18n.js" as I18n
 //     pill that morphs into the password field, destructive "Cancel" below it
 //   * PAM asks for the password -> the same pill already shows the field
 //
-// PAM cannot switch modules mid-conversation, so a password typed before PAM asks is
-// buffered and submitted the moment pam_unix prompts (pam_fprintd times out first).
+// PAM cannot switch modules mid-conversation, so the password path is offered up front:
+// the typed text stays in the field and is submitted once PAM asks for it.
 Scope {
     id: root
 
@@ -44,15 +44,14 @@ Scope {
     // The user explicitly asked for the password path.
     property bool passwordRequested: false
 
-    // sensor + enrolled prints; probed while no authentication is running
     property bool authError: false
     property bool accountLocked: false
     property string lockUntil: ""
+
+    // A sensor with enrolled prints AND a polkit PAM stack that consults pam_fprintd;
+    // probed while no authentication is running.
     property bool fingerprintAvailable: true
     property bool probeKnown: false
-
-    // pam_faillock's default unlock time.
-    readonly property int faillockTimeoutMs: 600000
 
     // Probed and unavailable: no sensor, or a sensor without enrolled prints.
     readonly property bool noFingerprintPath: root.probeKnown && !root.fingerprintAvailable
@@ -107,7 +106,9 @@ Scope {
         target: agent
 
         function onIsRegisteredChanged() {
-            if (!agent.isRegistered)
+            if (agent.isRegistered)
+                root.warnedUnregistered = false;
+            else
                 root.warnUnregistered();
         }
     }
@@ -142,13 +143,20 @@ Scope {
                 const unlock = Number((/unlock_time\s*=\s*(\d+)/.exec(conf) || [])[1] ?? 600);
                 const lines = (raw.split("---conf---")[0] || "").split("\n").filter(l => /\sV\s*$/.test(l));
 
-                if (lines.length < deny || unlock === 0) {
+                if (lines.length < deny) {
                     root.accountLocked = false;
                     root.lockUntil = "";
                     return;
                 }
-                const stamp = lines[lines.length - 1].slice(0, 19);
-                const t = new Date(stamp.replace(" ", "T")).getTime() + unlock * 1000;
+                // faillock does not print sorted, so take the newest entry explicitly.
+                const last = Math.max(...lines.map(l => new Date(l.slice(0, 19).replace(" ", "T")).getTime()));
+                if (unlock === 0) {
+                    // pam_faillock keeps such an account locked until an admin resets it.
+                    root.accountLocked = true;
+                    root.lockUntil = "";
+                    return;
+                }
+                const t = last + unlock * 1000;
                 root.accountLocked = Date.now() < t;
                 const d = new Date(t);
                 root.lockUntil = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -167,16 +175,26 @@ Scope {
 
         // fprintd is optional, and the fingerprint path only exists when the polkit PAM
         // stack actually consults pam_fprintd; the raw output is logged once for diagnosis.
-        command: ["bash", "-c", "command -v fprintd-list >/dev/null 2>&1 && fprintd-list \"$USER\" 2>&1 || true; echo '---pam---'; grep -q pam_fprintd /etc/pam.d/polkit-1 2>/dev/null && echo pam=yes || echo pam=no"]
+        command: ["bash", "-c", "if command -v fprintd-list >/dev/null 2>&1; then echo fprintd=yes; fprintd-list \"$USER\" 2>&1 || true; else echo fprintd=no; fi; echo '---pam---'; grep -q pam_fprintd /etc/pam.d/polkit-1 2>/dev/null && echo pam=yes || echo pam=no"]
 
         stdout: StdioCollector {
             onStreamFinished: {
                 const t = text || "";
                 const pam = /pam=yes/.test(t);
+                const installed = /fprintd=yes/.test(t);
                 const m = /found (\d+) devices/.exec(t);
-                const devices = m ? parseInt(m[1], 10) : 0;
+                const devices = m ? parseInt(m[1], 10) : null;
                 const prints = /^\s+- #\d+:/m.test(t);
-                root.fingerprintAvailable = pam && devices > 0 && prints;
+                // A probe that ran while PAM held the device ("already claimed",
+                // PermissionDenied) proves nothing; keep the previous answer instead of
+                // caching "no fingerprint" and losing the path for the next dialog.
+                const inconclusive = devices === null
+                    || (!prints && /already claimed|PermissionDenied|not claim|Failed to claim|No such/i.test(t));
+
+                if (!pam || !installed || devices === 0)
+                    root.fingerprintAvailable = false;
+                else if (!inconclusive)
+                    root.fingerprintAvailable = devices !== null && prints;
                 root.probeKnown = true;
                 if (!root.probeLogged) {
                     root.probeLogged = true;
@@ -233,7 +251,8 @@ Scope {
         function onIsResponseRequiredChanged() {
             if (root.pamWantsResponse) {
                 root.prompted = true;
-                input.forceActiveFocus();
+                if (root.showField)
+                    input.forceActiveFocus();
             }
         }
 
@@ -371,7 +390,7 @@ Scope {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: {
-                        if (root.authError)
+                        if (root.authError && !root.accountLocked)
                             return root.t("wrongPassword");
                         if (root.waitingFinger)
                             return root.t("fpPrompt");
@@ -400,7 +419,9 @@ Scope {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     visible: root.accountLocked
-                    text: root.noFingerprintPath ? root.t("lockedNoFingerprint", root.lockUntil) : root.t("locked", root.lockUntil)
+                    text: root.lockUntil.length > 0
+                        ? (root.noFingerprintPath ? root.t("lockedNoFingerprint", root.lockUntil) : root.t("locked", root.lockUntil))
+                        : root.t("lockedPermanent")
                     color: Colours.palette.m3error
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
@@ -409,7 +430,9 @@ Scope {
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    visible: !!root.flow?.supplementaryMessage && !root.waitingFinger && !/finger|fingerprint|палец/i.test(root.flow?.supplementaryMessage ?? "")
+                    visible: !!root.flow?.supplementaryMessage && !root.waitingFinger
+                        && !/finger|fingerprint|палец/i.test(root.flow?.supplementaryMessage ?? "")
+                        && !/minutes? left to unlock/i.test(root.flow?.supplementaryMessage ?? "")
                     text: root.pamText2(root.flow?.supplementaryMessage)
                     color: root.flow?.supplementaryIsError ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.small
@@ -527,7 +550,7 @@ Scope {
 
                         anchors.centerIn: parent
                         text: root.t("cancel")
-                        color: Colours.palette.m3onErrorContainer
+                        color: cancelButton.pressed ? Colours.palette.m3onError : Colours.palette.m3onErrorContainer
                         font: Tokens.font.label.large
                     }
                 }
