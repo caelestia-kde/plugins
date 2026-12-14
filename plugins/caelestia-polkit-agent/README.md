@@ -12,13 +12,15 @@ Material You card.
 - `sudo -A` prompts through `askpass.py`; the same card and fingerprint prompt serve sudo and su.
 - 52 UI languages, selected from the system locale.
 
-## Disable the stock agent
+## The stock agent
 
-On Plasma 6 the KDE agent is a user service that a re-login starts again unless it is masked:
+On Plasma 6 the KDE agent owns the polkit subject, and polkitd refuses a second agent. Enabling
+this plugin stops `plasma-polkit-agent.service` and masks it itself, so a re-login cannot bring the
+KDE agent back. If you remove the plugin, restore it:
 
 ```bash
-systemctl --user stop plasma-polkit-agent.service
-systemctl --user mask plasma-polkit-agent.service
+systemctl --user unmask plasma-polkit-agent.service
+systemctl --user start plasma-polkit-agent.service
 ```
 
 If another agent still owns the polkit subject, the plugin cannot register and shows a desktop
