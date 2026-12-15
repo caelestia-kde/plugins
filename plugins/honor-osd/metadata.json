@@ -2,7 +2,7 @@
   "id": "honor-osd",
   "name": "HONOR OSD",
   "description": "On-screen display for HONOR MagicBook performance modes (Fn+P), keyboard backlight, camera, touchpad and refresh-rate keys.",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "type": "quickshell",
   "category": "utilities",
   "ui": "main.qml",
@@ -25,11 +25,18 @@
     "magicbook",
     "performance",
     "backlight",
-    "hotkeys"
+    "hotkeys",
+    "camera",
+    "touchpad",
+    "refresh-rate"
   ],
   "screenshots": [
     "screenshots/profile.png",
+    "screenshots/profile-smart.png",
+    "screenshots/profile-hunter.png",
     "screenshots/kbd.png",
+    "screenshots/camera.png",
+    "screenshots/touchpad.png",
     "screenshots/refresh.png"
   ],
   "mediaurl": "screenshots/profile.png",

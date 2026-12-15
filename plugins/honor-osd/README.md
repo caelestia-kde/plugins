@@ -11,10 +11,21 @@ bar popout container (the same plate and animation as the taskbar popouts).
   firmware through the patched `huawei-wmi` driver (`perf_mode` attribute or
   `platform_profile`, whichever the installed driver provides).
 - **Keyboard backlight** (Fn+Space): off, low, high or auto.
-- **Camera**, **touchpad** and **refresh-rate** keys, pushed in by the
-  `honor-hotkeysd` helper over IPC.
+- **Camera** key: on or off.
+- **Touchpad** toggle: on or off.
+- **Refresh rate** (Fn+R): the new rate in Hz.
 
-![Keyboard backlight](screenshots/kbd.png)
+Camera, touchpad and refresh-rate events are pushed in by the
+`honor-hotkeysd` helper over IPC.
+
+## Screenshots
+
+| Power modes | |
+|---|---|
+| ![Smart](screenshots/profile-smart.png) | ![Performance](screenshots/profile.png) |
+| ![Hunter](screenshots/profile-hunter.png) | ![Keyboard backlight](screenshots/kbd.png) |
+| ![Camera](screenshots/camera.png) | ![Touchpad](screenshots/touchpad.png) |
+| ![Refresh rate](screenshots/refresh.png) | |
 
 ## Requirements
 
