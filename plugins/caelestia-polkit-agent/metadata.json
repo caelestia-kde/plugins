@@ -1,0 +1,40 @@
+{
+  "id": "caelestia-polkit-agent",
+  "name": "Polkit Agent",
+  "description": "Polkit authentication dialog in the Caelestia style: fingerprint and password in one compact Material You card. Shows the request being authorised, shakes its field on a wrong password, shows the pam_faillock lock notice (the password field stays available when there is no fingerprint path), falls back to password-only without fprintd, answers sudo -A prompts through askpass.py, and speaks 52 languages.",
+  "version": "1.0.0",
+  "type": "quickshell",
+  "category": "utilities",
+  "author": {
+    "name": "dev-eber",
+    "url": "https://github.com/dev-eber"
+  },
+  "license": "MIT",
+  "capabilities": [
+    "process",
+    "files:read",
+    "files:write",
+    "notify"
+  ],
+  "icon": "fingerprint",
+  "mediaurl": "screenshots/fingerprint.png",
+  "screenshots": [
+    "screenshots/fingerprint.png",
+    "screenshots/password.png",
+    "screenshots/locked.png"
+  ],
+  "keywords": [
+    "polkit",
+    "authentication",
+    "fingerprint",
+    "password",
+    "security",
+    "pam"
+  ],
+  "homepage": "https://github.com/dev-eber/caelestia-polkit-agent",
+  "repository": "https://github.com/dev-eber/caelestia-polkit-agent",
+  "restart": true,
+  "shell-compat": {
+    "min": "2.8.0"
+  }
+}
