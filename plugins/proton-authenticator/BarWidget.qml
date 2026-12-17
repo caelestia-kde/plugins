@@ -37,6 +37,7 @@ Item {
         if (open) popouts.currentCenter = _centerAlongBar();
         popouts.currentName = open ? widgetId : "";
         popouts.hasCurrent = open;
+        popouts.staysOpen = open;
     }
 
     function handleHover(_pos, _isHorizontal, shellPopouts): void {
