@@ -1,7 +1,7 @@
 {
   "format": "caelestia-plugin-index",
   "version": 1,
-  "generated": "2026-12-17T01:50:21Z",
+  "generated": "2026-12-17T15:44:19Z",
   "maintainers": [
     "0xsolanaceae",
     "ladybug-me"
@@ -210,7 +210,7 @@
       "screenshots": [
         "image1.png"
       ],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "type": "quickshell",
       "category": "utilities",
       "ui": "main.qml",
@@ -264,7 +264,7 @@
         }
       ],
       "official": false,
-      "updated": "2026-12-14T12:46:22-05:00"
+      "updated": "2026-12-17T12:46:46Z"
     },
     {
       "id": "shimeji-cat",
