@@ -1,0 +1,56 @@
+{
+  "id": "honor-osd",
+  "name": "HONOR OSD",
+  "description": "On-screen display for HONOR MagicBook performance modes (Fn+P), keyboard backlight, camera, touchpad and refresh-rate keys.",
+  "version": "1.0.0",
+  "type": "quickshell",
+  "category": "utilities",
+  "ui": "main.qml",
+  "icon": "laptop",
+  "license": "MIT",
+  "author": {
+    "name": "dev-eber",
+    "url": "https://github.com/dev-eber"
+  },
+  "homepage": "https://github.com/dev-eber/honor-magicbook-linux",
+  "repository": "https://github.com/dev-eber/honor-magicbook-linux",
+  "capabilities": [
+    "process",
+    "files:read",
+    "bar"
+  ],
+  "keywords": [
+    "osd",
+    "honor",
+    "magicbook",
+    "performance",
+    "backlight",
+    "hotkeys",
+    "camera",
+    "touchpad",
+    "refresh-rate"
+  ],
+  "screenshots": [
+    "screenshots/profile.png",
+    "screenshots/profile-smart.png",
+    "screenshots/profile-hunter.png",
+    "screenshots/kbd.png",
+    "screenshots/camera.png",
+    "screenshots/touchpad.png",
+    "screenshots/refresh.png"
+  ],
+  "mediaurl": "screenshots/profile.png",
+  "shell-compat": {
+    "min": "2.8.0"
+  },
+  "barWidgets": [
+    {
+      "id": "honor-osd",
+      "name": "HONOR OSD",
+      "icon": "laptop",
+      "defaultZone": "right",
+      "component": "HiddenWidget.qml",
+      "popout": "OsdPopout.qml"
+    }
+  ]
+}
