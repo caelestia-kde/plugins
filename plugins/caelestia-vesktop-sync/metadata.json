@@ -1,0 +1,82 @@
+{
+  "id": "vesktop-theme-sync",
+  "name": "Vesktop theme sync",
+  "description": "Keeps a Midnight-based Vesktop/Vencord theme in step with the Caelestia colour scheme. It rewrites caelestia.theme.css in the client's themes folder whenever the scheme changes, so the theme follows your wallpaper. (DON'T FORGET TO ENABLE THE THEME IN VENCORD/VESKTOP!)",
+  "icon": "palette",
+  "version": "1.0.0",
+  "type": "quickshell",
+  "category": "appearance",
+  "restart": false,
+  "author": {
+    "name": "verbrannter-toast",
+    "url": "https://github.com/verbrannter-toast"
+  },
+  "license": "GPL-3.0-or-later",
+  "capabilities": [
+    "files:read",
+    "files:write"
+  ],
+  "keywords": [
+    "vesktop",
+    "vencord",
+    "discord",
+    "theme",
+    "midnight",
+    "colours"
+  ],
+  "settings": [
+    {
+      "id": "enabled",
+      "label": "Sync the theme",
+      "description": "Off stops rewriting the theme file; the last generated one stays in place.",
+      "group": "General",
+      "icon": "sync",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "client",
+      "label": "Client",
+      "description": "Picks the themes folder to write to. Flatpak means the Vesktop Flatpak.",
+      "group": "General",
+      "icon": "forum",
+      "type": "enum",
+      "default": "Vesktop",
+      "options": [
+        "Vesktop",
+        "Flatpak",
+        "Vencord",
+        "Equibop"
+      ]
+    },
+    {
+      "id": "outputFolder",
+      "label": "Themes folder",
+      "description": "Writes the theme here instead of the client's usual folder. Leave empty to use the client setting.",
+      "group": "General",
+      "icon": "folder",
+      "type": "text",
+      "default": "",
+      "placeholder": "~/.config/…/themes"
+    },
+    {
+      "id": "keepStatusColours",
+      "label": "Default status colours",
+      "description": "On keeps online, idle, do not disturb and streaming at Discord's own colours. Off colours them from the scheme.",
+      "group": "Colours",
+      "icon": "circle",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "customBase",
+      "label": "Base CSS",
+      "description": "Your own theme options file (fonts, sizes). Colours after its colour options comment are replaced. Empty uses the bundled one.",
+      "group": "Advanced",
+      "icon": "description",
+      "type": "text",
+      "default": "",
+      "placeholder": "~/…/base.css"
+    }
+  ]
+}
