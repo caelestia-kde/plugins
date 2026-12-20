@@ -31,12 +31,22 @@ Item {
     }
 
     function expand(path: string): string {
-        return path.startsWith("~/") ? home + path.slice(1) : path;
+        const expanded = path === "~" || path.startsWith("~/") ? home + path.slice(1) : path;
+        return expanded.replace(/\/+$/, "");
+    }
+
+    function localPath(url: url): string {
+        const path = String(url).replace(/^file:\/\//, "");
+        try {
+            return decodeURIComponent(path);
+        } catch (error) {
+            return path;
+        }
     }
 
     readonly property string themesFolder: cfg.outputFolder !== "" ? expand(cfg.outputFolder) : ThemeBuilder.clientFolder(cfg.client, home, configHome)
     readonly property string outputPath: themesFolder + "/caelestia.theme.css"
-    readonly property string basePath: cfg.customBase !== "" ? expand(cfg.customBase) : decodeURIComponent(Qt.resolvedUrl("base.css").toString().replace(/^file:\/\//, ""))
+    readonly property string basePath: cfg.customBase !== "" ? expand(cfg.customBase) : localPath(Qt.resolvedUrl("base.css"))
 
     property string baseText: ""
 
