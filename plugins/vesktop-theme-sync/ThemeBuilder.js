@@ -7,6 +7,21 @@ var MARKER = "/* color options */";
 var SHADE_STEP = 0.035;    // HSL lightness lost per shade, matches the original theme closely
 var MIN_LIGHTNESS = 0.62;  // accent bases are lifted to this so buttons stay readable
 
+// Where each "client" option in metadata.json keeps its themes. {home} and
+// {config} are filled in by clientFolder(). Keep the keys in step with the
+// options in metadata.json; tests/theme-builder.test.mjs checks that they are.
+var CLIENT_FOLDERS = {
+    "Vesktop": "{config}/vesktop/themes",
+    "Flatpak": "{home}/.var/app/dev.vencord.Vesktop/config/vesktop/themes",
+    "Vencord": "{config}/Vencord/themes",
+    "Equibop": "{config}/equibop/themes"
+};
+
+function clientFolder(client, home, configHome) {
+    var t = CLIENT_FOLDERS.hasOwnProperty(client) ? CLIENT_FOLDERS[client] : CLIENT_FOLDERS.Vesktop;
+    return t.replace("{home}", home).replace("{config}", configHome);
+}
+
 function parse(hex) {
     var h = hex.replace("#", "");
     return [parseInt(h.substr(0, 2), 16) / 255, parseInt(h.substr(2, 2), 16) / 255, parseInt(h.substr(4, 2), 16) / 255];

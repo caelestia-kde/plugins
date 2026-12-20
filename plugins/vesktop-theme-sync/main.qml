@@ -34,26 +34,11 @@ Item {
         return path.startsWith("~/") ? home + path.slice(1) : path;
     }
 
-    function clientFolder(): string {
-        switch (cfg.client) {
-        case "Vesktop (Flatpak)":
-            return home + "/.var/app/dev.vencord.Vesktop/config/vesktop/themes";
-        case "Vencord":
-            return configHome + "/Vencord/themes";
-        case "Equibop":
-            return configHome + "/equibop/themes";
-        default:
-            return configHome + "/vesktop/themes";
-        }
-    }
-
-    readonly property string themesFolder: cfg.outputFolder !== "" ? expand(cfg.outputFolder) : clientFolder()
+    readonly property string themesFolder: cfg.outputFolder !== "" ? expand(cfg.outputFolder) : ThemeBuilder.clientFolder(cfg.client, home, configHome)
     readonly property string outputPath: themesFolder + "/caelestia.theme.css"
     readonly property string basePath: cfg.customBase !== "" ? expand(cfg.customBase) : decodeURIComponent(Qt.resolvedUrl("base.css").toString().replace(/^file:\/\//, ""))
 
     property string baseText: ""
-    property string lastWritten: ""
-    property string lastPath: ""
 
     function hex(c: color): string {
         const h = v => {
@@ -84,22 +69,28 @@ Item {
 
     readonly property string css: root.baseText === "" ? "" : ThemeBuilder.build(root.baseText, root.snapshot(), cfg.keepStatusColours)
 
-    // The palette settles over several property changes; wait for it to stop.
+    // Rewrite whenever anything that feeds the file changes: the colours, the
+    // output location, or the on/off switch. The palette settles over several
+    // property changes, so wait for it to stop.
     onCssChanged: debounce.restart()
+    onOutputPathChanged: debounce.restart()
     Component.onCompleted: debounce.restart()
+
+    Connections {
+        target: cfg
+
+        function onEnabledChanged(): void {
+            debounce.restart();
+        }
+    }
 
     Timer {
         id: debounce
 
         interval: 300
         onTriggered: {
-            if (!cfg.enabled || root.css === "")
-                return;
-            if (root.css === root.lastWritten && root.outputPath === root.lastPath)
-                return;
-            out.setText(root.css);
-            root.lastWritten = root.css;
-            root.lastPath = root.outputPath;
+            if (cfg.enabled && root.css !== "")
+                out.setText(root.css);
         }
     }
 
@@ -110,9 +101,15 @@ Item {
         preload: true
         watchChanges: true
 
+        // Drop the old base as soon as the path changes, so a base that fails to
+        // load never leaves the previous one in use.
+        onPathChanged: root.baseText = ""
         onLoaded: root.baseText = text()
         onFileChanged: reload()
-        onLoadFailed: console.warn("vesktop-theme-sync: could not read base CSS at", root.basePath)
+        onLoadFailed: {
+            root.baseText = "";
+            console.warn("vesktop-theme-sync: could not read base CSS at", root.basePath);
+        }
     }
 
     FileView {
@@ -122,9 +119,6 @@ Item {
 
         // Most likely cause: the client's themes folder does not exist yet.
         // Open Vesktop > Settings > Vencord > Themes > Open Themes Folder once.
-        onSaveFailed: {
-            console.warn("vesktop-theme-sync: could not write", root.outputPath);
-            root.lastWritten = "";
-        }
+        onSaveFailed: console.warn("vesktop-theme-sync: could not write", root.outputPath)
     }
 }
