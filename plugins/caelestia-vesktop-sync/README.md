@@ -20,4 +20,4 @@ Text, background and border colours come from the shell's Material palette (`onS
 
 ## Credits
 
-The bundled base CSS is the options part of the Midnight (Caelestia) theme, based on [midnight-discord](https://github.com/refact0r/midnight-discord) by refact0r, esme and anubis. It still imports Midnight's stylesheet from its hosted URL.
+The bundled base CSS is the options part of the Midnight (Caelestia) theme, based on [midnight-discord](https://github.com/refact0r/midnight-discord) ([MIT licensed](THIRD-PARTY-NOTICES.md)) by refact0r, esme and anubis. It still imports Midnight's stylesheet from its hosted URL.
