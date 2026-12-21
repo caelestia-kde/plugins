@@ -12,6 +12,20 @@ Item {
     readonly property real floorY: playArea.y + playArea.height - 128
     readonly property real maxY: playArea.y + playArea.height - 128
 
+    // Transparent rows under the feet in each bundled frame, so the visible
+    // cat stands on the floor (the bar) instead of floating above it.
+    property bool trimFeet: true
+    readonly property var feetPadding: ({
+        "shime1.png": 2, "shime2.png": 4, "shime3.png": 4, "shime4.png": 2, "shime5.png": 3,
+        "shime6.png": 4, "shime7.png": 2, "shime8.png": 4, "shime9.png": 8, "shime10.png": 7,
+        "shime11.png": 2, "shime12.png": 4, "shime13.png": 3, "shime14.png": 4, "shime15.png": 1,
+        "shime16.png": 1, "shime19.png": 1, "shime22.png": 2, "shime23.png": 8, "shime24.png": 4,
+        "shime25.png": 7, "shime30.png": 4, "shime31.png": 1, "shime32.png": 2, "shime33.png": 7,
+        "shime34.png": 6, "shime35.png": 6, "shime36.png": 6, "shime37.png": 5, "shime38.png": 3,
+        "shime39.png": 2, "shime40.png": 3, "shime41.png": 1, "shime42.png": 1, "shime43.png": 2,
+        "shime44.png": 1, "shime46.png": 1
+    })
+
     property real vx: 0
     property real vy: 0
     readonly property real gravity: 2
@@ -195,11 +209,13 @@ Item {
 
     Image {
         id: spriteImage
-        anchors.fill: parent
-        source: {
-            const fn = root.animFrame(currentAnim, frameIndex);
-            return fn ? spriteDir + fn : "";
-        }
+        readonly property string frame: root.animFrame(currentAnim, frameIndex) ?? ""
+        readonly property int feetOffset: root.trimFeet ? (root.feetPadding[frame] ?? 0) : 0
+        x: 0
+        y: feetOffset
+        width: parent.width
+        height: parent.height
+        source: frame ? spriteDir + frame : ""
         sourceSize.width: 128
         sourceSize.height: 128
         fillMode: Image.PreserveAspectFit
