@@ -41,8 +41,10 @@ from typing import Dict, List, Optional, Tuple
 
 from assistant.adapters.caelestia.registry import tool_by_name
 from .corpus import tool_atoms
-from .lexicon import BOOL_OFF_WORDS, BOOL_ON_WORDS, DIRECTION_WORDS, camel_split, stem
-from .router import RouteResult, RouterState, DEFAULT_STATE, route, extract_cues
+from .lexicon import (BOOL_OFF_WORDS, BOOL_ON_WORDS, DIRECTION_WORDS,
+                      camel_split, stem)
+from .router import (RouteResult, RouterState, DEFAULT_STATE, route,
+                     extract_cues)
 from .vectorize import tokenize
 
 # ---------------------------------------------------------------------------
@@ -88,16 +90,58 @@ _COORD_RE = re.compile(
 _WORD_RE = re.compile(r"[a-z][a-z'-]*")
 
 
-def _coordinated_noun(raw: str) -> Optional[str]:
-    """Extract the noun phrase from any supported coordination form."""
-    match = _COORD_RE.match(raw)
+_FOLLOW_UP_WORDS = {"it", "that", "them", "this", "those"}
+_CUE_WORDS = set(DIRECTION_WORDS) | set(BOOL_ON_WORDS) | set(BOOL_OFF_WORDS)
+
+
+@dataclass(frozen=True)
+class FollowUp:
+    """One classified conversational follow-up.
+
+    ``kind`` is ``repeat`` or ``coordination``. The original noun phrase (or
+    target surface) is retained until the action is looked up, so answer mode
+    and reference resolution make the same classification decision.
+    """
+
+    kind: str
+    text: str
+
+
+@dataclass(frozen=True)
+class LastAction:
+    """The last usable action in a session, extracted from one resolved turn."""
+
+    direction: Optional[str] = None
+    boolean: Optional[str] = None
+    number: Optional[str] = None
+
+
+def _is_bare_noun_phrase(noun: str) -> bool:
+    words = _WORD_RE.findall(noun)
+    return (
+        0 < len(words) <= 3
+        and not any(w in _CUE_WORDS or w in _FOLLOW_UP_WORDS for w in words)
+    )
+
+
+def _classify_follow_up(raw: str) -> Optional[FollowUp]:
+    text = raw.strip().lower()
+    if _REPEAT_RE.match(text):
+        return FollowUp("repeat", text)
+    match = _COORD_RE.match(text)
     if not match:
         return None
-    for group in ("n1", "n2", "n3"):
-        noun = match.group(group)
-        if noun:
-            return noun.strip().lower()
+    noun = next((match.group(group).strip().lower()
+                 for group in ("n1", "n2", "n3") if match.group(group)), "")
+    if noun and _is_bare_noun_phrase(noun):
+        return FollowUp("coordination", noun)
     return None
+
+
+def _coordinated_noun(raw: str) -> Optional[str]:
+    """Extract the noun phrase from any supported coordination form."""
+    follow = _classify_follow_up(raw)
+    return follow.text if follow is not None and follow.kind == "coordination" else None
 
 
 _MAX_TURNS = 64  # bounded transcript; sessions are cheap, memory is not
@@ -196,51 +240,50 @@ def _surface_words(surface: str) -> str:
     return " ".join(camel_split(surface.replace("preset:", "")))
 
 
-def _last_action(state: SessionState) -> Tuple[List[str], List[str], Optional[str]]:
-    """(direction words, bool words, number text) of the most recent turn
-    that carried an action, read from its RESOLVED text so a chain of
-    follow-ups keeps the original direction."""
+def _last_action(state: SessionState) -> LastAction:
+    """Read the most recent action from resolved text, preserving the chain
+    of follow-ups."""
     for turn_ in reversed(state.turns):
         if not turn_.surfaces:
             continue
-        words = _WORD_RE.findall(turn_.resolved.lower())
-        direction = [w for w in words if w in DIRECTION_WORDS]
-        booleans = [w for w in words if w in BOOL_ON_WORDS or w in BOOL_OFF_WORDS]
-        number = re.search(r"\bto\s+(\d+(?:\.\d+)?%?)", turn_.resolved.lower())
-        if direction or booleans or number:
-            return direction[-1:], booleans[-1:], number.group(1) if number else None
-    return [], [], None
+        resolved = turn_.resolved.lower()
+        words = _WORD_RE.findall(resolved)
+        direction = next((w for w in reversed(words) if w in DIRECTION_WORDS), None)
+        boolean = next((w for w in reversed(words)
+                        if w in BOOL_ON_WORDS or w in BOOL_OFF_WORDS), None)
+        number = re.search(r"\bto\s+(\d+(?:\.\d+)?%?)", resolved)
+        if direction or boolean or number:
+            return LastAction(
+                direction=direction,
+                boolean=boolean,
+                number=number.group(1) if number else None,
+            )
+    return LastAction()
 
 
 def _follow_up(raw: str, state: SessionState) -> Optional[Tuple[str, str]]:
-    """Repeat the prior direction or coordinate its last action to a new noun."""
-    if _REPEAT_RE.match(raw):
-        direction, _, _ = _last_action(state)
-        if not direction:
+    """Resolve a classified follow-up using one lookup of the prior action."""
+    follow = _classify_follow_up(raw)
+    if follow is None:
+        return None
+    action = _last_action(state)
+
+    if follow.kind == "repeat":
+        if not action.direction or not state.last_surfaces:
             return None
         target = _surface_words(state.last_surfaces[0])
-        return (f"{target} {direction[0]} a bit",
-                f"repeating your last direction ({direction[0]}) on {state.last_surfaces[0]}")
+        return (f"{target} {action.direction} a bit",
+                f"repeating your last direction ({action.direction}) on {state.last_surfaces[0]}")
 
-    noun = _coordinated_noun(raw)
-    if noun is None:
-        return None
-    words = _WORD_RE.findall(noun)
-    cue_vocab = set(DIRECTION_WORDS) | set(BOOL_ON_WORDS) | set(BOOL_OFF_WORDS)
-    # A full request (for example, "and turn off blur") is not a bare noun phrase.
-    if not words or len(words) > 3 or any(w in cue_vocab for w in words) \
-            or any(w in {"it", "that", "them", "this", "those"} for w in words):
-        return None
-    direction, booleans, number = _last_action(state)
-    if booleans:
-        composed = f"{booleans[0]} {noun}"
-    elif direction:
-        composed = f"{noun} {direction[0]}"
-    elif number:
-        composed = f"{noun} to {number}"
+    if action.boolean:
+        composed = f"{action.boolean} {follow.text}"
+    elif action.direction:
+        composed = f"{follow.text} {action.direction}"
+    elif action.number:
+        composed = f"{follow.text} to {action.number}"
     else:
         return None
-    return composed, f"same action as before applied to: {noun}"
+    return composed, f"same action as before applied to: {follow.text}"
 
 
 
@@ -331,9 +374,9 @@ def resolve_answer(text: str, state: SessionState) -> Tuple[Optional[str], str]:
         return None, ""
     lowered = text.strip().lower()
 
-    # "the dock too" / "same for the dashboard" restate the last ACTION on a
-    # new noun: a new request, never the answer to the open question
-    if _coordinated_noun(lowered) is not None:
+    # A classified coordination follow-up restates the last action on a new
+    # noun. It is a new request, never the answer to the open question.
+    if _classify_follow_up(lowered) is not None:
         return None, ""
 
     if _YES_RE.match(lowered):

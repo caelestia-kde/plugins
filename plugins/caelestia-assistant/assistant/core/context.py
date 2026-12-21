@@ -49,14 +49,23 @@ def read_power_state(root_glob: str = _POWER_GLOB) -> Optional[Dict[str, Any]]:
     """
     battery = telemetry.read_battery(root_glob.rstrip("/") + "/capacity")
     rows = battery.get("batteries", [])
-    if not rows:
-        return None
-    first = rows[0]
-    return {
-        "percent": float(first["capacity_pct"]),
-        "charging": bool(first["charging"]),
-        "source": str(Path(first["path"]).parent),
-    }
+    if rows:
+        first = rows[0]
+        return {
+            "percent": float(first["capacity_pct"]),
+            "charging": bool(first["charging"]),
+            "source": str(Path(first["path"]).parent),
+        }
+    unreadable = battery.get("unreadable", [])
+    if unreadable:
+        first_error = unreadable[0]
+        return {
+            "percent": None,
+            "charging": False,
+            "source": str(Path(first_error.get("path", root_glob)).parent),
+            "error": first_error.get("error", "unreadable"),
+        }
+    return None
 
 
 
