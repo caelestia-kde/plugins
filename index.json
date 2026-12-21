@@ -1,7 +1,7 @@
 {
   "format": "caelestia-plugin-index",
   "version": 1,
-  "generated": "2026-12-21T20:44:38Z",
+  "generated": "2026-12-21T20:45:20Z",
   "maintainers": [
     "0xsolanaceae",
     "ladybug-me"
@@ -38,7 +38,7 @@
       "homepage": "https://github.com/caelestia-kde/caelestia",
       "repository": "https://github.com/0x0nYx/caelestia-assistant",
       "official": false,
-      "updated": "2026-12-16T10:12:12Z"
+      "updated": "2026-12-21T15:44:09-05:00"
     },
     {
       "id": "controller-battery",
