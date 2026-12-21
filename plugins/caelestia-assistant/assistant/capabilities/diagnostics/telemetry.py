@@ -29,7 +29,7 @@ from __future__ import annotations
 import glob
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 PathLike = Union[str, Path]
 
@@ -86,6 +86,37 @@ def read_meminfo(path: PathLike = "/proc/meminfo") -> Dict[str, Any]:
     return result
 
 
+def _read_battery_entry(path: str) -> Tuple[Optional[Dict[str, Any]], Optional[str], bool]:
+    """Read one battery entry. Returns (row, error, peripheral)."""
+    battery_dir = Path(path).parent
+    if (_read_text(battery_dir / "scope") or "").strip().lower() == "device":
+        return None, None, True
+    text = _read_text(path)
+    if text is None:
+        return None, "capacity could not be read", False
+    try:
+        pct = int(text.strip())
+    except ValueError:
+        return None, "capacity is not an integer", False
+    if not 0 <= pct <= 100:
+        return None, "capacity is outside [0, 100]", False
+
+    status_text = _read_text(battery_dir / "status")
+    status = (status_text or "").strip().lower()
+    if status in ("charging", "full"):
+        charging = True
+    elif status in ("discharging", "not charging"):
+        charging = False
+    else:
+        charging = _read_text(battery_dir / "online") == "1"
+    return {
+        "path": path,
+        "capacity_pct": pct,
+        "status": status or None,
+        "charging": charging,
+    }, None, False
+
+
 def read_battery(pattern: str = "/sys/class/power_supply/*/capacity") -> Dict[str, Any]:
     """Read battery capacity and charging state through the canonical probe.
 
@@ -94,38 +125,25 @@ def read_battery(pattern: str = "/sys/class/power_supply/*/capacity") -> Dict[st
 
     Peripheral batteries (a wireless mouse or keyboard, which the kernel
     marks ``scope=Device``) are not the machine's battery and are skipped.
+    Unreadable system batteries are reported in ``unreadable`` so callers can
+    distinguish them from a machine with no battery.
     """
     rows: List[Dict[str, Any]] = []
+    unreadable: List[Dict[str, str]] = []
     for path in sorted(glob.glob(pattern)):
-        text = _read_text(path)
-        if text is None:
+        row, error, peripheral = _read_battery_entry(path)
+        if peripheral:
             continue
-        try:
-            pct = int(text.strip())
-        except ValueError:
+        if error:
+            unreadable.append({"path": path, "error": error})
             continue
-        if not 0 <= pct <= 100:
-            continue
-
-        battery_dir = Path(path).parent
-        if (_read_text(battery_dir / "scope") or "").strip().lower() == "device":
-            continue
-        status_text = _read_text(battery_dir / "status")
-        status = (status_text or "").strip().lower()
-        if status in ("charging", "full"):
-            charging = True
-        elif status in ("discharging", "not charging"):
-            charging = False
-        else:
-            charging = _read_text(battery_dir / "online") == "1"
-
-        rows.append({
-            "path": path,
-            "capacity_pct": pct,
-            "status": status or None,
-            "charging": charging,
-        })
-    return {"available": bool(rows), "batteries": rows}
+        if row is not None:
+            rows.append(row)
+    return {
+        "available": bool(rows),
+        "batteries": rows,
+        "unreadable": unreadable,
+    }
 
 
 def read_thermal(pattern: str = "/sys/class/thermal/*/temp") -> Dict[str, Any]:

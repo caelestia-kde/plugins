@@ -35,8 +35,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
-import os
 import statistics
 import time
 from dataclasses import dataclass
@@ -45,6 +43,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from assistant.capabilities.diagnostics import telemetry
 from . import power_advisor
+from .watch_history import History, MAX_SAMPLES, default_history_path, finite_number
 
 __all__ = ["observe", "read_battery", "read_thermal", "History",
            "regular_series", "render", "main"]
@@ -56,7 +55,6 @@ _ORDER = {CRITICAL: 0, WARN: 1, INFO: 2}
 BATTERY_WARN_MIN = 120.0       # projected to hit the low threshold within 2 h
 BATTERY_CRIT_MIN = 45.0
 THERMAL_WARN_MIN = 30.0        # projected to cross the high threshold in 30 min
-MAX_SAMPLES = 96               # bounded history
 MAX_IRREGULARITY = 2.5         # longest gap / shortest gap tolerated
 
 
@@ -65,10 +63,10 @@ MAX_IRREGULARITY = 2.5         # longest gap / shortest gap tolerated
 # adapters preserve watch's historical return shapes for callers.
 # ---------------------------------------------------------------------------
 
-def _sysfs_probe_pattern(root_or_pattern: str, filename: str) -> str:
-    """Accept both the historical sysfs directory and an injected file glob."""
+def _probe_pattern(root_or_pattern: str, filename: str) -> str:
+    """Accept a power/thermal directory or an already-expanded file glob."""
     path = str(root_or_pattern)
-    if path.endswith("/" + filename):
+    if path.endswith(filename) and "*" in path:
         return path
     return str(Path(path) / "*" / filename)
 
@@ -79,7 +77,7 @@ def read_battery(root_or_pattern: str = "/sys/class/power_supply") -> Optional[D
     For compatibility, callers may pass either the old power-supply directory
     or a capacity-file glob (the latter is what fixtures.telemetry_tree exposes).
     """
-    result = telemetry.read_battery(_sysfs_probe_pattern(root_or_pattern, "capacity"))
+    result = telemetry.read_battery(_probe_pattern(root_or_pattern, "capacity"))
     batteries = result.get("batteries", [])
     if not batteries:
         return None
@@ -90,153 +88,9 @@ def read_battery(root_or_pattern: str = "/sys/class/power_supply") -> Optional[D
 
 def read_thermal(root_or_pattern: str = "/sys/class/thermal") -> Optional[float]:
     """Hottest thermal-zone reading in millidegrees C, or None if unavailable."""
-    result = telemetry.read_thermal(_sysfs_probe_pattern(root_or_pattern, "temp"))
+    result = telemetry.read_thermal(_probe_pattern(root_or_pattern, "temp"))
     temps = [float(row["temp_mc"]) for row in result.get("zones", [])]
     return max(temps) if temps else None
-
-
-# ---------------------------------------------------------------------------
-# History: the assistant's own bounded sample file.
-# ---------------------------------------------------------------------------
-
-def default_history_path() -> Path:
-    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return Path(base) / "caelestia-assistant" / "watch-history.json"
-
-
-def _finite_number(value: Any) -> Optional[float]:
-    """Convert JSON numeric values, rejecting booleans, NaN and infinity."""
-    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-        return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    return number if math.isfinite(number) else None
-
-
-class History:
-    """Bounded, validated samples: epoch seconds, battery %, charging, millidegrees C."""
-
-    def __init__(self, path: Optional[Path] = None) -> None:
-        self.path = Path(path) if path else default_history_path()
-        self.invalid_reasons: List[Dict[str, str]] = []
-
-    def load(self) -> List[Dict[str, Any]]:
-        self.invalid_reasons = []
-        try:
-            raw = self.path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            return []
-        except OSError as exc:
-            self.invalid_reasons.append({
-                "source": "history",
-                "reason": f"history could not be read: {exc}",
-            })
-            return []
-        try:
-            data = json.loads(raw)
-        except (TypeError, ValueError) as exc:
-            self.invalid_reasons.append({
-                "source": "history",
-                "reason": f"history JSON is invalid: {exc}",
-            })
-            return []
-
-        if not isinstance(data, dict) or not isinstance(data.get("samples"), list):
-            self.invalid_reasons.append({
-                "source": "history",
-                "reason": "history must contain a samples list; no samples were used",
-            })
-            return []
-
-        valid: List[Dict[str, Any]] = []
-        for index, row in enumerate(data["samples"]):
-            number = index + 1
-            if not isinstance(row, dict):
-                self.invalid_reasons.append({
-                    "source": "history",
-                    "reason": f"sample {number} is not an object and was ignored",
-                })
-                continue
-            timestamp = _finite_number(row.get("t"))
-            if timestamp is None or timestamp <= 0:
-                self.invalid_reasons.append({
-                    "source": "history",
-                    "reason": f"sample {number} has an invalid timestamp and was ignored",
-                })
-                continue
-
-            battery = row.get("bat")
-            if battery is not None:
-                battery = _finite_number(battery)
-                if battery is None or not 0 <= battery <= 100:
-                    self.invalid_reasons.append({
-                        "source": "battery",
-                        "reason": f"sample {number} has an invalid battery percentage and was ignored",
-                    })
-                    battery = None
-
-            charging = row.get("chg", False)
-            if not isinstance(charging, bool):
-                if isinstance(charging, int) and charging in (0, 1):
-                    charging = bool(charging)
-                else:
-                    if row.get("bat") is not None:
-                        self.invalid_reasons.append({
-                            "source": "battery",
-                            "reason": f"sample {number} has an invalid charging flag and was ignored",
-                        })
-                        battery = None
-                    charging = False
-
-            temperature = row.get("temp")
-            if temperature is not None:
-                temperature = _finite_number(temperature)
-                if temperature is None:
-                    self.invalid_reasons.append({
-                        "source": "thermal",
-                        "reason": f"sample {number} has an invalid temperature and was ignored",
-                    })
-                    temperature = None
-
-            valid.append({
-                "t": timestamp,
-                "bat": battery,
-                "chg": charging,
-                "temp": temperature,
-            })
-        return valid
-
-    def append(self, sample: Dict[str, Any]) -> Optional[str]:
-        """Atomically append one sample.
-
-        Returns None on a clean save, otherwise a message for the report
-        (a timer must not crash). A file that did not load cleanly is kept
-        under a new name first, so rewriting never destroys what was in it.
-        """
-        tmp = self.path.with_name(self.path.name + ".tmp")
-        notice: Optional[str] = None
-        try:
-            rows = (self.load() + [sample])[-MAX_SAMPLES:]
-            if self.invalid_reasons and self.path.is_file():
-                backup = self.path.with_name(
-                    f"{self.path.name}.corrupt-{time.time_ns()}")
-                os.replace(self.path, backup)
-                notice = ("the previous history had unreadable entries; "
-                          f"it was kept as {backup}")
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            payload = json.dumps({"samples": rows}, allow_nan=False)
-            tmp.write_text(payload, encoding="utf-8")
-            os.replace(tmp, self.path)
-        except (OSError, TypeError, ValueError) as exc:
-            try:
-                tmp.unlink(missing_ok=True)
-            except OSError:
-                pass
-            return f"history sample was not saved: {exc}" + (
-                f" ({notice})" if notice else "")
-        return notice
 
 
 
@@ -301,14 +155,14 @@ def regular_series(samples: Sequence[Dict[str, Any]], field: str,
         raw_value = row.get(field)
         if raw_value is None:
             continue
-        value = _finite_number(raw_value)
+        value = finite_number(raw_value)
         if value is None:
             return None, 0.0, f"sample {index + 1} has a non-numeric {display} reading"
         if channel is not None:
             problem = channel.validate_sample(row, value)
             if problem:
                 return None, 0.0, f"sample {index + 1}: {problem}"
-        timestamp = _finite_number(row.get("t"))
+        timestamp = finite_number(row.get("t"))
         if timestamp is None or timestamp <= 0:
             return None, 0.0, f"sample {index + 1} has an invalid timestamp"
         normalized = dict(row)
