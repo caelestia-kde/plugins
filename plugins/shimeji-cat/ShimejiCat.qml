@@ -82,6 +82,8 @@ Item {
             ShimejiSprite {
                 playArea: root.playArea
                 spriteDir: root.spriteDir
+                // The padding table only matches the bundled frames.
+                trimFeet: root.spritePath === "sprites/"
             }
         }
     }
