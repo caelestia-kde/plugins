@@ -1,7 +1,7 @@
 {
   "format": "caelestia-plugin-index",
   "version": 1,
-  "generated": "2026-12-21T04:54:27Z",
+  "generated": "2026-12-21T20:44:38Z",
   "maintainers": [
     "0xsolanaceae",
     "ladybug-me"
@@ -272,7 +272,7 @@
       "name": "Shimeji Cat",
       "description": "A little cat that lives on your desktop, wanders around, sits on the taskbar, and can be picked up and tossed with the mouse.",
       "icon": "icon.png",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "type": "quickshell",
       "category": "fun",
       "backgroundWidgets": [
@@ -314,7 +314,7 @@
         "min": "2.3"
       },
       "official": true,
-      "updated": "2026-12-14T12:46:22-05:00"
+      "updated": "2026-12-21T09:09:10+01:00"
     },
     {
       "id": "snowfall",
