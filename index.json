@@ -1,7 +1,7 @@
 {
   "format": "caelestia-plugin-index",
   "version": 1,
-  "generated": "2026-12-20T21:59:08Z",
+  "generated": "2026-12-21T04:54:27Z",
   "maintainers": [
     "0xsolanaceae",
     "ladybug-me"
@@ -12,7 +12,7 @@
       "path": "plugins/caelestia-assistant",
       "name": "Caelestia Assistant",
       "description": "Offline-first assistant for the Caelestia shell: deterministic diagnostics, learned routing, natural-language settings editing, stream scanning, and a consent-gated agent. Python stdlib only; ships optional Quickshell sidebar/services integration surfaces for the shell. Run caelestia-assist in terminal to get started.",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "type": "quickshell",
       "category": "utilities",
       "author": {
@@ -38,7 +38,7 @@
       "homepage": "https://github.com/caelestia-kde/caelestia",
       "repository": "https://github.com/0x0nYx/caelestia-assistant",
       "official": false,
-      "updated": "2026-12-14T12:46:22-05:00"
+      "updated": "2026-12-16T10:12:12Z"
     },
     {
       "id": "controller-battery",
