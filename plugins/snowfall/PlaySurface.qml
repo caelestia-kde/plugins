@@ -15,7 +15,8 @@ MouseArea {
     property bool bankInteraction: false
     property bool sceneInteraction: false
 
-    hoverEnabled: sceneInteraction
+    hoverEnabled: false
+    cursorShape: undefined
     acceptedButtons: Qt.LeftButton
     property real previousX: 0
     property real previousY: 0
@@ -25,11 +26,6 @@ MouseArea {
 
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Snowbank. Use left and right arrows to move, space to dig.")
-
-    onEnabledChanged: {
-        if (!enabled)
-            root.snow.pointerActive = false;
-    }
 
     Keys.onPressed: event => {
         if (!root.sceneInteraction || !root.drifts.visible)
@@ -55,14 +51,29 @@ MouseArea {
         visible: root.activeFocus && root.drifts.visible
     }
 
-    onEntered: {
-        if (!root.sceneInteraction)
-            return;
-        root.snow.pointerX = mouseX;
-        root.snow.pointerY = mouseY;
-        root.snow.pointerActive = true;
+    HoverHandler {
+        id: snowHover
+
+        function updatePointer(): void {
+            if (!snowHover.hovered)
+                return;
+            root.snow.pointerX = snowHover.point.position.x;
+            root.snow.pointerY = snowHover.point.position.y;
+        }
+
+        enabled: root.enabled && root.sceneInteraction
+        blocking: false
+        onEnabledChanged: {
+            if (!enabled)
+                root.snow.pointerActive = false;
+        }
+        onHoveredChanged: {
+            root.snow.pointerActive = hovered;
+            snowHover.updatePointer();
+        }
+        onPointChanged: snowHover.updatePointer()
     }
-    onExited: root.snow.pointerActive = false
+
     onPressed: mouse => {
         if (root.fox && root.fox.visible) {
             const foxPoint = root.fox.mapFromItem(root, mouse.x, mouse.y);
