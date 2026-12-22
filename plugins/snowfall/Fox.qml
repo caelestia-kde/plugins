@@ -40,6 +40,9 @@ Item {
     readonly property real maxY: Math.max(0, parent.height - bottomInset - height)
     readonly property bool running: visible && motionEnabled && !dragging
     property real targetX: 0
+    property double lastStepMs: 0
+    readonly property bool continuousTick: !root.grounded || root.action === "walk" || root.action === "run"
+    readonly property bool inIdleHold: root.grounded && !root.continuousTick && root.clock >= root.clipSeconds && root.action !== "pounce" && root.action !== "leap"
 
     width: 32 * spriteScale
     height: 32 * spriteScale
@@ -109,9 +112,13 @@ Item {
     }
 
     function tick(dt: real): void {
+        root.step(dt, 0.05);
+    }
+
+    function step(dt: real, maxDt: real): void {
         if (typeof dt !== "number" || !isFinite(dt))
             return;
-        dt = Math.min(0.05, Math.max(0, dt));
+        dt = Math.min(maxDt, Math.max(0, dt));
         if (dragging || !motionEnabled)
             return;
         clock += dt;
@@ -198,6 +205,10 @@ Item {
         }
     }
 
+    onFloorYChanged: {
+        if (root.grounded && !root.dragging)
+            root.y = root.floorY;
+    }
     onMaxXChanged: x = Math.max(0, Math.min(maxX, x))
     onMaxYChanged: y = Math.max(0, Math.min(maxY, y))
 
@@ -279,7 +290,23 @@ Item {
     }
 
     FrameAnimation {
-        running: root.running
+        running: root.running && root.continuousTick
         onTriggered: root.tick(frameTime)
+    }
+
+    Timer {
+        id: stepTimer
+
+        interval: root.inIdleHold ? (root.action === "idle" || root.action === "sleep" ? 3000 : 800) : Math.max(50, Math.round(1000 / Math.max(1, root.clipFps)))
+        repeat: true
+        running: root.running && !root.continuousTick
+        onRunningChanged: if (running) root.lastStepMs = Date.now()
+        onTriggered: {
+            const now = Date.now();
+            const cap = root.inIdleHold ? 5 : 0.5;
+            const dt = root.lastStepMs > 0 ? Math.max(0, Math.min(cap, (now - root.lastStepMs) / 1000)) : 0;
+            root.lastStepMs = now;
+            root.step(dt, cap);
+        }
     }
 }

@@ -100,13 +100,13 @@ Item {
     }
 
     Timer {
-        interval: 1000
+        interval: 10000
         repeat: true
         running: root.active && root.progress < 1
         onTriggered: {
             const now = Date.now();
             if (root.lastTick > 0)
-                root.progress = Math.min(1, root.progress + Math.min(2000, Math.max(0, now - root.lastTick)) / 1800000);
+                root.progress = Math.min(1, root.progress + Math.min(20000, Math.max(0, now - root.lastTick)) / 1800000);
             root.lastTick = now;
         }
     }

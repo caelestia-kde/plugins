@@ -13,6 +13,8 @@ Item {
     readonly property var sagPattern: [0.78, 1, 0.87, 0.94, 0.72, 0.96, 0.83]
     readonly property var offsetPattern: [-0.12, 0.08, -0.05, 0.13, -0.09, 0.04, 0.11]
     property var bulbStates: ({})
+    property real twinkleClock: 0
+    readonly property bool twinkling: root.active && root.animated
 
     readonly property int bulbCount: Math.max(6, Math.round(root.width / 92))
     readonly property real endInset: Math.min(18, root.width * 0.08)
@@ -79,6 +81,13 @@ Item {
         }
     }
 
+    Timer {
+        interval: 120
+        repeat: true
+        running: root.twinkling
+        onTriggered: root.twinkleClock += 0.12
+    }
+
     Repeater {
         id: bulbs
         model: root.bulbCount
@@ -91,37 +100,15 @@ Item {
             objectName: "garlandBulb" + index
             readonly property color bulbColor: root.bulbColors[root.colorPattern[index % root.colorPattern.length]]
             readonly property bool lit: root.bulbStates[index] !== false
-            property real twinkle: 0.58
-            readonly property real brightness: root.animated && root.active ? twinkle : 0.8
+            readonly property real period: 4.2 + (((bulb.index * 431) % 1600) + ((bulb.index * 617) % 2200)) / 1000
+            readonly property real phaseOffset: ((bulb.index * 271) % 1500) / 1000
+            readonly property real twinkle: 0.765 - 0.185 * Math.cos(2 * Math.PI * ((root.twinkleClock + bulb.phaseOffset) / bulb.period))
+            readonly property real brightness: root.twinkling ? bulb.twinkle : 0.8
 
             x: root.endInset + (index + 0.5) * root.spacing + root.spanOffset(index) / 2 - width / 2
             y: root.cordTop + root.spanSag(index)
             width: root.bulbSize * 2
             height: root.wireHeight + width
-
-            SequentialAnimation on twinkle {
-                objectName: "twinkleAnimation"
-                loops: Animation.Infinite
-                running: root.active && root.animated
-
-                PauseAnimation {
-                    duration: (bulb.index * 271) % 1500
-                }
-
-                NumberAnimation {
-                    from: 0.58
-                    to: 0.95
-                    duration: 1800 + (bulb.index * 431) % 1600
-                    easing.type: Easing.InOutSine
-                }
-
-                NumberAnimation {
-                    from: 0.95
-                    to: 0.58
-                    duration: 2400 + (bulb.index * 617) % 2200
-                    easing.type: Easing.InOutSine
-                }
-            }
 
             Rectangle {
                 width: 1.2
