@@ -1,7 +1,7 @@
 {
   "format": "caelestia-plugin-index",
   "version": 1,
-  "generated": "2026-12-22T17:10:35Z",
+  "generated": "2026-12-22T19:27:08Z",
   "maintainers": [
     "0xsolanaceae",
     "ladybug-me"
@@ -342,7 +342,7 @@
         "background"
       ],
       "shell-compat": {
-        "min": "2.3"
+        "min": "3.0.1"
       },
       "backgroundWidgets": [
         {
@@ -486,7 +486,7 @@
         }
       ],
       "official": true,
-      "updated": "2026-12-22T22:40:11+05:30"
+      "updated": "2026-12-23T00:56:49+05:30"
     },
     {
       "id": "vesktop-theme-sync",
