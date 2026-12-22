@@ -151,7 +151,6 @@ Item {
     }
 
     SnowParticles {
-        id: snowParticles
         anchors.fill: parent
         count: root.flakeCount
         speed: root.fallSpeed
@@ -159,9 +158,6 @@ Item {
         tint: root.flakeHex
         visible: root.showSnow
         active: root.painting && root.showSnow
-        foxActive: winterFox.visible && root.showSnow
-        foxX: winterFox.x + winterFox.width / 2
-        foxY: winterFox.y + winterFox.height / 2
     }
 
     MouseArea {
@@ -194,7 +190,6 @@ Item {
         anchors.fill: parent
         z: 4095
         enabled: root.painting && (cfg.sceneInteractions || (cfg.playMode && snowDrifts.visible))
-        snow: snowParticles
         frost: frostLayer
         drifts: snowDrifts
         garland: garlandLights

@@ -5,7 +5,6 @@ import QtQuick
 MouseArea {
     id: root
 
-    required property SnowParticles snow
     required property Frost frost
     required property Drifts drifts
     required property Garland garland
@@ -71,29 +70,6 @@ MouseArea {
         visible: root.activeFocus && root.drifts.visible
     }
 
-    HoverHandler {
-        id: snowHover
-
-        function updatePointer(): void {
-            if (!snowHover.hovered)
-                return;
-            root.snow.pointerX = snowHover.point.position.x;
-            root.snow.pointerY = snowHover.point.position.y;
-        }
-
-        enabled: root.enabled && root.sceneInteraction
-        blocking: false
-        onEnabledChanged: {
-            if (!enabled)
-                root.snow.pointerActive = false;
-        }
-        onHoveredChanged: {
-            root.snow.pointerActive = hovered;
-            snowHover.updatePointer();
-        }
-        onPointChanged: snowHover.updatePointer()
-    }
-
     onPressed: mouse => {
         if (root.fox && root.fox.visible) {
             const foxPoint = root.fox.mapFromItem(root, mouse.x, mouse.y);
@@ -123,10 +99,6 @@ MouseArea {
             mouse.accepted = false;
     }
     onPositionChanged: mouse => {
-        if (root.sceneInteraction) {
-            root.snow.pointerX = mouse.x;
-            root.snow.pointerY = mouse.y;
-        }
         if (pressed && !root.pressConsumed) {
             if (root.bankInteraction && root.drifts.visible && mouse.y >= root.drifts.bankTop && mouse.y <= root.drifts.height)
                 root.drifts.digBetween(root.previousX, mouse.x);
