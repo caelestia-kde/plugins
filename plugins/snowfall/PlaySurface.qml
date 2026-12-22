@@ -27,6 +27,26 @@ MouseArea {
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Snowbank. Use left and right arrows to move, space to dig.")
 
+    function hitsDesktopItem(x: real, y: real): bool {
+        if (!root.desktop || !root.desktop.visible)
+            return false;
+        const point = root.desktop.mapFromItem(root, x, y);
+        if (root.desktop.iconAt(point.x, point.y))
+            return true;
+        const cards = root.desktop.cardTiles;
+        if (!cards)
+            return false;
+        for (let i = 0; i < cards.length; ++i) {
+            const card = cards[i];
+            if (!card || !card.visible || !card.enabled || card.opacity <= 0.01)
+                continue;
+            const cp = card.mapFromItem(root, x, y);
+            if (cp.x >= 0 && cp.x <= card.width && cp.y >= 0 && cp.y <= card.height)
+                return true;
+        }
+        return false;
+    }
+
     Keys.onPressed: event => {
         if (!root.sceneInteraction || !root.drifts.visible)
             return;
@@ -82,12 +102,9 @@ MouseArea {
                 return;
             }
         }
-        if (root.desktop) {
-            const point = root.desktop.mapFromItem(root, mouse.x, mouse.y);
-            if (root.desktop.iconAt(point.x, point.y)) {
-                mouse.accepted = false;
-                return;
-            }
+        if (root.hitsDesktopItem(mouse.x, mouse.y)) {
+            mouse.accepted = false;
+            return;
         }
         root.previousX = mouse.x;
         root.previousY = mouse.y;
