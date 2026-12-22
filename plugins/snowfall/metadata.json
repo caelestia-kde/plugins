@@ -23,7 +23,7 @@
     "background"
   ],
   "shell-compat": {
-    "min": "2.3"
+    "min": "3.0.1"
   },
   "backgroundWidgets": [
     {
