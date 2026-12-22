@@ -1,7 +1,7 @@
 {
   "format": "caelestia-plugin-index",
   "version": 1,
-  "generated": "2026-12-22T12:37:15Z",
+  "generated": "2026-12-22T17:10:35Z",
   "maintainers": [
     "0xsolanaceae",
     "ladybug-me"
@@ -322,7 +322,7 @@
       "name": "Snowfall",
       "description": "A winter scene over the desktop with snow, frost and lights. Optionally follow local weather or play with the scene.",
       "icon": "icon.svg",
-      "version": "1.0.8",
+      "version": "1.1.0",
       "type": "quickshell",
       "category": "appearance",
       "author": {
@@ -471,7 +471,7 @@
           "label": "Other winter scene interactions",
           "type": "toggle",
           "default": false,
-          "description": "Interact with flakes, frost, lights, and the snow bank using the keyboard.",
+          "description": "Interact with frost, lights, and the snow bank using the keyboard.",
           "group": "Scene",
           "icon": "gesture"
         },
@@ -486,7 +486,7 @@
         }
       ],
       "official": true,
-      "updated": "2026-12-22T18:06:54+05:30"
+      "updated": "2026-12-22T22:40:11+05:30"
     },
     {
       "id": "vesktop-theme-sync",
