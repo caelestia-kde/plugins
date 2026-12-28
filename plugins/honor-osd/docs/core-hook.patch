@@ -1,0 +1,33 @@
+From dc8c9e9621ce53f71cfd6de737ef5125e7a29141 Mon Sep 17 00:00:00 2001
+From: dev-eber <dev-eber@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 11:48:30 +0300
+Subject: [PATCH] bar: treat the honor-osd popout as transient
+
+The honor-osd plugin shows a short-lived information plate in the bar
+popout container. Without this entry the popout is treated as a
+keyboard-owning panel: it takes focus from the active window for its
+two seconds, the caelestia-opacity KWin rule dims that window, and the
+popout is closed while a fullscreen window is active.
+
+List it with the other transient popouts (dock hover previews, context
+menus) so the OSD stays a passive overlay, matching its purpose.
+---
+ shell/modules/bar/popouts/Wrapper.qml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/shell/modules/bar/popouts/Wrapper.qml b/shell/modules/bar/popouts/Wrapper.qml
+index cd88894..e825255 100644
+--- a/shell/modules/bar/popouts/Wrapper.qml
++++ b/shell/modules/bar/popouts/Wrapper.qml
+@@ -39,7 +39,7 @@ Item {
+     // hover previews and context menus are transient, so shoving panels around for
+     // them feels jittery. The clock popout is deliberately NOT here — the calendar
+     // is a real panel-sized popout and displaces notifications like audio/network do.
+-    readonly property bool isDockPopout: currentName === "dockhover" || currentName === "greeter" || currentName === "activewindow" || currentName === "appmenu" || currentName === "github" || currentIsContext
++    readonly property bool isDockPopout: currentName === "dockhover" || currentName === "greeter" || currentName === "activewindow" || currentName === "appmenu" || currentName === "github" || currentName === "honor-osd" || currentIsContext
+     property alias currentName: popoutState.currentName
+     property alias hasCurrent: popoutState.hasCurrent
+     readonly property alias hoverSuppressed: popoutState.hoverSuppressed
+-- 
+2.56.1
+
