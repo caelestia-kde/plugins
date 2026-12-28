@@ -1,0 +1,19 @@
+# .caelestia-audit-ignore - documented opt-outs for scripts/check_safety.py
+#
+# This plugin is an authentication agent and never elevates privileges itself.
+# "sudo" appears in askpass.py only as the program that invokes the helper via
+# SUDO_ASKPASS and as the label of its prompt; the flagged lines are docstrings
+# and string literals. metadata.json's description names the documented sudo -A
+# feature. The plugin never runs sudo/pkexec; the one pgrep probe that reads the
+# running sudo command line carries a same-line allow-privilege marker in
+# main.qml.
+#
+# Format: <plugin-relative path>[:line|:start-end]  # reason
+askpass.py:2    # docstring: helper is invoked by sudo through SUDO_ASKPASS
+askpass.py:4    # docstring: unprivileged execution model
+askpass.py:6    # docstring: prompt routing, no elevation
+askpass.py:12   # docstring: usage example
+askpass.py:15   # docstring: threat model note
+askpass.py:30   # prompt fallback title string
+askpass.py:125  # default prompt label string
+metadata.json:4 # description names the sudo -A askpass feature
