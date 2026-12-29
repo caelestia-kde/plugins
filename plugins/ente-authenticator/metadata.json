@@ -1,0 +1,127 @@
+{
+  "id": "ente-authenticator",
+  "name": "Ente Authenticator",
+  "description": "Search and copy Ente Auth 2FA codes from a panel in Caelestia. Uses the official Ente CLI offline for automatic refreshes, has an explicit Sync button for online updates, and includes read-only setup diagnostics. Requires Ente CLI 0.4.10 or newer, logged in with \"ente account login --app auth\".",
+  "icon": "icon.svg",
+  "version": "1.0.0",
+  "type": "quickshell",
+  "category": "utilities",
+  "ui": "main.qml",
+  "author": {
+    "name": "Ente Authenticator contributors"
+  },
+  "license": "GPL-3.0-or-later",
+  "capabilities": [
+    "bar",
+    "process",
+    "clipboard",
+    "menu"
+  ],
+  "menuItems": [
+    {
+      "id": "open-ente-authenticator",
+      "label": "Open Ente Authenticator Codes",
+      "icon": "key",
+      "target": "both",
+      "keywords": [
+        "ente",
+        "otp",
+        "2fa",
+        "authenticator",
+        "codes"
+      ],
+      "action": "requestToggle"
+    }
+  ],
+  "keywords": [
+    "2fa",
+    "totp",
+    "otp",
+    "authenticator",
+    "ente",
+    "ente auth",
+    "steam",
+    "security",
+    "diagnostics",
+    "sync"
+  ],
+  "shell-compat": {
+    "min": "2.6.2"
+  },
+  "settings": [
+    {
+      "id": "cliPath",
+      "label": "Ente CLI path",
+      "type": "text",
+      "default": "ente",
+      "placeholder": "ente or /home/you/.local/opt/ente-cli/bin/ente",
+      "description": "Command or full path of the Ente CLI. Set a path when the CLI is not on the shell's PATH.",
+      "group": "Ente CLI",
+      "icon": "terminal"
+    },
+    {
+      "id": "accountName",
+      "label": "Ente CLI account name",
+      "type": "text",
+      "default": "",
+      "placeholder": "Selected account",
+      "description": "Passed as --account to the Ente CLI. Leave empty to use the CLI's selected account.",
+      "group": "Ente CLI",
+      "icon": "person"
+    },
+    {
+      "id": "sortMode",
+      "label": "Sort accounts",
+      "type": "enum",
+      "options": [
+        "recent",
+        "alpha",
+        "vault"
+      ],
+      "default": "recent",
+      "description": "Order of accounts: recently copied, alphabetical or Ente order.",
+      "group": "Panel",
+      "icon": "sort"
+    },
+    {
+      "id": "closeOnCopy",
+      "label": "Close after copying",
+      "type": "toggle",
+      "default": true,
+      "description": "Close the popout after a code is copied to the clipboard.",
+      "group": "Panel",
+      "icon": "close"
+    },
+    {
+      "id": "toastOnCopy",
+      "label": "Toast after copying",
+      "type": "toggle",
+      "default": true,
+      "description": "Show a notification when a code is copied.",
+      "group": "Panel",
+      "icon": "notifications"
+    },
+    {
+      "id": "clipboardClearSec",
+      "label": "Clear clipboard after (seconds)",
+      "type": "number",
+      "default": 20,
+      "min": 0,
+      "max": 600,
+      "step": 5,
+      "description": "Clear the copied code from the clipboard after this many seconds. 0 keeps it until it is replaced.",
+      "group": "Clipboard",
+      "icon": "timer"
+    }
+  ],
+  "barWidgets": [
+    {
+      "id": "enteAuthenticator",
+      "name": "Ente Authenticator",
+      "icon": "key",
+      "defaultZone": "right",
+      "component": "BarWidget.qml",
+      "popout": "Popout.qml"
+    }
+  ]
+}

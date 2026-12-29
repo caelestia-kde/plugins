@@ -1,0 +1,248 @@
+#!/bin/sh
+# Read-only setup diagnostics for the Ente Authenticator plugin.
+# Prints one small JSON object with safe facts only. It never prints OTP codes,
+# account names, emails, tokens, raw CLI output or raw CLI errors.
+set -u
+
+HERE=$(cd "$(dirname "$0")" 2>/dev/null && pwd) || exit 127
+PLUGIN_DIR=$(cd "$HERE/.." 2>/dev/null && pwd) || exit 127
+
+cli=${1:-}
+[ -n "$cli" ] || cli="ente"
+case $cli in
+  "~/"*)
+    cli="${HOME:-}/${cli#"~/"}"
+    ;;
+esac
+
+# Resolve a command or path without running it. Sets FOUND, IS_FILE, IS_EXEC, RESOLVED.
+find_file() {
+  FOUND=false
+  IS_FILE=false
+  IS_EXEC=false
+  RESOLVED=""
+  target=$1
+  case $target in
+    */*)
+      if [ -e "$target" ]; then
+        FOUND=true
+        RESOLVED=$target
+        [ -f "$target" ] && IS_FILE=true
+        [ -x "$target" ] && IS_EXEC=true
+      fi
+      ;;
+    *)
+      old_ifs=$IFS
+      IFS=:
+      for d in ${PATH:-}; do
+        [ -n "$d" ] || continue
+        cand="$d/$target"
+        if [ -e "$cand" ]; then
+          FOUND=true
+          RESOLVED=$cand
+          [ -f "$cand" ] && IS_FILE=true
+          [ -x "$cand" ] && IS_EXEC=true
+          break
+        fi
+      done
+      IFS=$old_ifs
+      ;;
+  esac
+}
+
+run_cli() {
+  if command -v timeout >/dev/null 2>&1; then
+    timeout 8 "$@"
+  else
+    "$@"
+  fi
+}
+
+num() {
+  v=$(printf '%s' "${1:-0}" | sed 's/^0*//')
+  if [ -z "$v" ]; then printf '0'; else printf '%s' "$v"; fi
+}
+
+find_file "$cli"
+CLI_FOUND=$FOUND
+CLI_FILE=$IS_FILE
+CLI_EXEC=$IS_EXEC
+CLI_BIN=$RESOLVED
+
+CLI_VERSION=""
+VERSION_OK=false
+HELP_LIST=false
+HELP_VIEW=false
+
+if [ "$CLI_FOUND" = true ] && [ "$CLI_FILE" = true ] && [ "$CLI_EXEC" = true ]; then
+  raw_version=$(run_cli "$CLI_BIN" --version 2>/dev/null | head -n 1 | tr -d '\r')
+  CLI_VERSION=$(printf '%s' "$raw_version" | sed -n 's/^[^0-9]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*$/\1/p')
+  CLI_VERSION=$(printf '%s' "$CLI_VERSION" | tr -cd '0-9.')
+  case $CLI_VERSION in
+    *.*.*)
+      IFS=. read -r v_maj v_min v_pat _rest <<EOF
+$CLI_VERSION
+EOF
+      v_maj=$(num "$v_maj")
+      v_min=$(num "$v_min")
+      v_pat=$(num "$v_pat")
+      if [ "$v_maj" -gt 0 ]; then
+        VERSION_OK=true
+      elif [ "$v_min" -gt 4 ]; then
+        VERSION_OK=true
+      elif [ "$v_min" -eq 4 ] && [ "$v_pat" -ge 10 ]; then
+        VERSION_OK=true
+      fi
+      ;;
+  esac
+
+  list_help=$(run_cli "$CLI_BIN" auth code list --help 2>/dev/null || true)
+  if [ -n "$list_help" ] \
+     && printf '%s' "$list_help" | grep -q -e '--json' \
+     && printf '%s' "$list_help" | grep -q -e '--offline' \
+     && printf '%s' "$list_help" | grep -q -e '--no-input' \
+     && printf '%s' "$list_help" | grep -q -e '--all'; then
+    HELP_LIST=true
+  fi
+  view_help=$(run_cli "$CLI_BIN" auth code view --help 2>/dev/null || true)
+  if [ -n "$view_help" ] \
+     && printf '%s' "$view_help" | grep -q -e '--json' \
+     && printf '%s' "$view_help" | grep -q -e '--offline' \
+     && printf '%s' "$view_help" | grep -q -e '--no-input'; then
+    HELP_VIEW=true
+  fi
+fi
+
+LOGIN="unknown"
+AUTH_STATUS="missing"
+
+if [ "$CLI_FOUND" = true ] && [ "$CLI_FILE" = true ] && [ "$CLI_EXEC" = true ]; then
+  acc_out=$(run_cli "$CLI_BIN" account list --json --offline --no-input 2>/dev/null)
+  acc_rc=$?
+  if [ "$acc_rc" -eq 0 ]; then
+    acc_compact=$(printf '%s' "$acc_out" | tr -d ' \n\r\t')
+    case $acc_compact in
+      \[*\])
+        acc_count=$(printf '%s' "$acc_compact" | grep -o '"id"' | wc -l | tr -d ' ')
+        if [ "${acc_count:-0}" -gt 0 ]; then LOGIN="in"; else LOGIN="out"; fi
+        ;;
+    esac
+  fi
+
+  list_out=$(run_cli "$CLI_BIN" auth code list --json --offline --no-input --all 2>/dev/null)
+  list_rc=$?
+  if [ "$list_rc" -eq 0 ]; then
+    list_compact=$(printf '%s' "$list_out" | tr -d ' \n\r\t')
+    case $list_compact in
+      \[*\])
+        list_count=$(printf '%s' "$list_compact" | grep -o '"id"' | wc -l | tr -d ' ')
+        if [ "${list_count:-0}" -gt 0 ]; then AUTH_STATUS="ok"; else AUTH_STATUS="empty"; fi
+        ;;
+      *)
+        AUTH_STATUS="invalid_json"
+        ;;
+    esac
+  elif [ "$list_rc" -eq 126 ] || [ "$list_rc" -eq 127 ]; then
+    AUTH_STATUS="missing"
+  elif [ "$list_rc" -eq 124 ]; then
+    AUTH_STATUS="failed"
+  else
+    # Capture stderr only to classify the failure. It is never printed or stored.
+    err_text=$(run_cli "$CLI_BIN" auth code list --json --offline --no-input --all 2>&1 >/dev/null || true)
+    err_lc=$(printf '%s' "$err_text" | tr 'A-Z' 'a-z')
+    case $err_lc in
+      *"unknown command"*|*"unexpected argument"*|*"unknown flag"*|*"unrecognized"*|*"unknown option"*)
+        AUTH_STATUS="unsupported"
+        ;;
+      *"no accounts"*|*"not logged in"*|*"unknown account"*|*"no account named"*|*"select an account"*|*"several accounts"*|*"unauthorized"*|*"http 401"*)
+        AUTH_STATUS="not_authenticated"
+        ;;
+      *"no auth"*|*"not synced"*|*"no local"*|*"offline"*)
+        AUTH_STATUS="no_local_data"
+        ;;
+      *)
+        AUTH_STATUS="failed"
+        ;;
+    esac
+  fi
+fi
+
+find_file wl-copy
+WL_COPY=$FOUND
+WL_COPY_EXEC=$IS_EXEC
+find_file wl-paste
+WL_PASTE=$FOUND
+WL_PASTE_EXEC=$IS_EXEC
+
+WAYLAND=false
+[ -n "${WAYLAND_DISPLAY:-}" ] && WAYLAND=true
+
+# Only read clipboard MIME types (never the contents) to check the connection.
+REACHABLE=null
+if [ "$WL_COPY_EXEC" = true ] && [ "$WL_PASTE_EXEC" = true ] && [ "$WAYLAND" = true ]; then
+  if run_cli wl-paste --list-types >/dev/null 2>&1; then
+    REACHABLE=true
+  else
+    REACHABLE=false
+  fi
+fi
+
+dep() {
+  if command -v "$1" >/dev/null 2>&1; then printf 'true'; else printf 'false'; fi
+}
+DEP_SH=$(dep sh)
+DEP_TIMEOUT=$(dep timeout)
+DEP_OD=$(dep od)
+DEP_TR=$(dep tr)
+DEP_HEAD=$(dep head)
+
+SCRIPTS_OK=true
+for f in ente-run ente-clipcheck ente-diag; do
+  if [ ! -f "$HERE/$f" ] || [ ! -x "$HERE/$f" ]; then
+    SCRIPTS_OK=false
+  fi
+done
+
+FILES_OK=true
+MISSING=""
+for f in main.qml BarWidget.qml Popout.qml AccountRow.qml Service.qml ViewWorker.qml Model.js Clipboard.qml EnteBridge.qml EntePaths.qml Diagnostics.qml icon.svg metadata.json qmldir; do
+  if [ ! -f "$PLUGIN_DIR/$f" ]; then
+    FILES_OK=false
+    if [ -z "$MISSING" ]; then MISSING=$f; else MISSING="$MISSING,$f"; fi
+  fi
+done
+
+META_OK=false
+META_VERSION=""
+ID_OK=false
+CAPS_OK=false
+META="$PLUGIN_DIR/metadata.json"
+if [ -f "$META" ]; then
+  META_VERSION=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$META" | head -n 1 | tr -cd '0-9A-Za-z.+-')
+  if grep -q '"id"[[:space:]]*:[[:space:]]*"ente-authenticator"' "$META"; then
+    ID_OK=true
+  fi
+  UI_OK=false
+  if grep -q '"component"[[:space:]]*:[[:space:]]*"BarWidget.qml"' "$META" \
+     && grep -q '"popout"[[:space:]]*:[[:space:]]*"Popout.qml"' "$META" \
+     && grep -q '"ui"[[:space:]]*:[[:space:]]*"main.qml"' "$META"; then
+    UI_OK=true
+  fi
+  caps=$(sed -n '/"capabilities"[[:space:]]*:[[:space:]]*\[/,/\]/p' "$META")
+  CAPS_OK=true
+  for cap in bar process clipboard menu; do
+    if ! printf '%s' "$caps" | grep -q "\"$cap\""; then
+      CAPS_OK=false
+    fi
+  done
+  if [ "$ID_OK" = true ] && [ -n "$META_VERSION" ] && [ "$UI_OK" = true ] && [ "$CAPS_OK" = true ]; then
+    META_OK=true
+  fi
+fi
+
+printf '{"ok":true,"cli":{"found":%s,"isFile":%s,"executable":%s,"version":"%s","versionOk":%s,"helpList":%s,"helpView":%s},"auth":{"status":"%s","login":"%s"},"clipboard":{"wlCopy":%s,"wlCopyExec":%s,"wlPaste":%s,"wlPasteExec":%s,"wayland":%s,"reachable":%s},"deps":{"sh":%s,"timeout":%s,"od":%s,"tr":%s,"head":%s},"plugin":{"scriptsOk":%s,"filesOk":%s,"missingFiles":"%s","metadataOk":%s,"metadataVersion":"%s","idOk":%s,"capabilitiesOk":%s}}\n' \
+  "$CLI_FOUND" "$CLI_FILE" "$CLI_EXEC" "$CLI_VERSION" "$VERSION_OK" "$HELP_LIST" "$HELP_VIEW" \
+  "$AUTH_STATUS" "$LOGIN" \
+  "$WL_COPY" "$WL_COPY_EXEC" "$WL_PASTE" "$WL_PASTE_EXEC" "$WAYLAND" "$REACHABLE" \
+  "$DEP_SH" "$DEP_TIMEOUT" "$DEP_OD" "$DEP_TR" "$DEP_HEAD" \
+  "$SCRIPTS_OK" "$FILES_OK" "$MISSING" "$META_OK" "$META_VERSION" "$ID_OK" "$CAPS_OK"

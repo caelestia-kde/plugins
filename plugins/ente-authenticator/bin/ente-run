@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run the configured Ente CLI. Exits 127 when it cannot be found, 126 when it
+# is not executable, so the caller can tell a missing CLI from a CLI error.
+set -u
+
+cli=${1:-}
+if [ -z "$cli" ]; then
+  exit 127
+fi
+shift
+
+case $cli in
+  "~/"*)
+    cli="$HOME/${cli#"~/"}"
+    ;;
+esac
+
+if ! command -v "$cli" >/dev/null 2>&1; then
+  exit 127
+fi
+
+exec "$cli" "$@"

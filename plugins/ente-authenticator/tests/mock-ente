@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+// Fake Ente CLI used by the tests. It never contacts Ente and never prints a
+// real code: all account data and OTP values below are fixed fake strings.
+//
+// Modes (MOCK_ENTE_MODE): multiple (default), empty, not-authenticated,
+// invalid-json, list-fails, unsupported, old-cli, secret-error, sync-updated,
+// sync-empty, sync-fails.
+const fs = require("node:fs");
+
+const args = process.argv.slice(2);
+const mode = process.env.MOCK_ENTE_MODE || "multiple";
+const logPath = process.env.MOCK_ENTE_LOG || "";
+
+// Log argv only. The plugin must never pass an OTP value on the command line.
+if (logPath) fs.appendFileSync(logPath, JSON.stringify(args) + "\n");
+
+function iso(secondsFromNow) {
+  const t = Math.floor(Date.now() / 1000) + secondsFromNow;
+  return new Date(t * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+function fail(message, code = 1) {
+  process.stderr.write(`Error: ${message}\n`);
+  process.exit(code);
+}
+
+function accounts() {
+  return [
+    { id: "11111111-1111-4111-8111-111111111111", name: "GitHub (alice@example.com)", issuer: "GitHub", accountName: "alice@example.com", type: "totp" },
+    { id: "22222222-2222-4222-8222-222222222222", name: "GitHub (alice@example.com)", issuer: "GitHub", accountName: "alice@example.com", type: "totp" },
+    { id: "33333333-3333-4333-8333-333333333333", name: "Steam (gamer)", issuer: "Steam", accountName: "gamer", type: "steam" },
+    { id: "44444444-4444-4444-8444-444444444444", name: "Example HOTP", issuer: "Example", accountName: "hotp@example.com", type: "hotp" },
+    { id: "55555555-5555-4555-8555-555555555555", name: "Bank (me)", issuer: "", accountName: "me@example.net", type: "totp" },
+    { id: "66666666-6666-4666-8666-666666666666", name: "Old (old@example.com)", issuer: "Old", accountName: "old@example.com", type: "totp" },
+    { id: "77777777-7777-4777-8777-777777777777", name: "Broken view", issuer: "Broken", accountName: "broken@example.com", type: "totp" },
+    { id: "88888888-8888-4888-8888-888888888888", name: "Bad JSON", issuer: "BadJSON", accountName: "badjson@example.com", type: "totp" }
+  ];
+}
+
+const NEW_SYNC_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+function syncAccounts() {
+  return accounts().concat([
+    { id: NEW_SYNC_ID, name: "New Service (new@example.com)", issuer: "New Service", accountName: "new@example.com", type: "totp" }
+  ]);
+}
+
+function views(id) {
+  const now = Math.floor(Date.now() / 1000);
+  switch (id) {
+    case NEW_SYNC_ID:
+      return { id, name: "New Service (new@example.com)", issuer: "New Service", accountName: "new@example.com", type: "totp", otp: "121212", validUntil: iso(25) };
+    case "11111111-1111-4111-8111-111111111111":
+      return { id, name: "GitHub (alice@example.com)", issuer: "GitHub", accountName: "alice@example.com", type: "totp", otp: "000123", validUntil: iso(25) };
+    case "22222222-2222-4222-8222-222222222222":
+      return { id, name: "GitHub (alice@example.com)", issuer: "GitHub", accountName: "alice@example.com", type: "totp", otp: "654321", validUntil: iso(25) };
+    case "33333333-3333-4333-8333-333333333333":
+      return { id, name: "Steam (gamer)", issuer: "Steam", accountName: "gamer", type: "steam", otp: "7K9DF", validUntil: iso(25) };
+    case "55555555-5555-4555-8555-555555555555":
+      return { id, name: "Bank (me)", issuer: "", accountName: "me@example.net", type: "totp", otp: "008008", validUntil: iso(25) };
+    case "66666666-6666-4666-8666-666666666666":
+      return { id, name: "Old (old@example.com)", issuer: "Old", accountName: "old@example.com", type: "totp", otp: "999999", validUntil: new Date((now - 10) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z") };
+    default:
+      return null;
+  }
+}
+
+function requireFlags(required) {
+  for (const flag of required) {
+    if (!args.includes(flag)) fail(`missing required flag ${flag}`, 2);
+  }
+}
+
+function listHelp() {
+  process.stdout.write("Usage: ente auth code list [OPTIONS]\nOptions:\n  --account <NAME>\n  --all\nGlobal options:\n  --json\n  --offline\n  --no-input\n");
+}
+
+function viewHelp() {
+  process.stdout.write("Usage: ente auth code view [OPTIONS] <CODE>\nGlobal options:\n  --json\n  --offline\n  --no-input\n");
+}
+
+function main() {
+  // Version and help work without a login, as in the real CLI.
+  if (args.length === 1 && args[0] === "--version") {
+    if (mode === "old-cli") process.stdout.write("ente 0.3.9\n");
+    else process.stdout.write("ente 0.4.10\n");
+    return;
+  }
+
+  if (args[0] === "account" && args[1] === "list") {
+    requireFlags(["--json", "--offline", "--no-input"]);
+    if (mode === "not-authenticated" || mode === "old-cli" || mode === "secret-error") {
+      process.stdout.write("[]\n");
+      return;
+    }
+    process.stdout.write(JSON.stringify([
+      { id: "99999999-9999-4999-8999-999999999999", name: "Fake Account", email: "fake@example.invalid", host: "api.ente.com", apps: ["auth"], selected: true }
+    ]) + "\n");
+    return;
+  }
+
+  if ((args[0] === "auth" && args[1] === "code" && args[2] === "list" && args.includes("--help"))
+      || (args[0] === "auth" && args[1] === "code" && args[2] === "view" && args.includes("--help"))) {
+    if (mode === "old-cli") fail("unknown command \"auth\"", 2);
+    if (args[2] === "list") listHelp();
+    else viewHelp();
+    return;
+  }
+
+  if (mode === "not-authenticated") {
+    fail("no accounts; use account login --app <APP>");
+  }
+  if (mode === "old-cli") {
+    fail("unknown command \"auth\"", 2);
+  }
+  if (mode === "secret-error") {
+    fail("no accounts; token=SECRET_TOKEN_123 email=fake@example.invalid");
+  }
+  if (args[0] !== "auth" || args[1] !== "code") {
+    fail("unexpected argument; see ente --help", 2);
+  }
+
+  if (args[2] === "list") {
+    if (!args.includes("--offline")) {
+      // Online sync list command: --json --no-input --all, no --offline.
+      requireFlags(["--json", "--no-input"]);
+      if (!args.includes("--all")) fail("missing --all", 2);
+      if (mode === "sync-fails") {
+        fail("dial tcp: lookup api.ente.com: no such host");
+      }
+      if (mode === "sync-updated") {
+        process.stdout.write(JSON.stringify(syncAccounts()) + "\n");
+        return;
+      }
+      if (mode === "empty" || mode === "sync-empty") {
+        process.stdout.write("[]\n");
+        return;
+      }
+      process.stdout.write(JSON.stringify(accounts()) + "\n");
+      return;
+    }
+    requireFlags(["--json", "--offline", "--no-input"]);
+    if (!args.includes("--all")) fail("missing --all", 2);
+    if (mode === "empty") {
+      process.stdout.write("[]\n");
+      return;
+    }
+    if (mode === "invalid-json") {
+      process.stdout.write("this is not json\n");
+      return;
+    }
+    if (mode === "list-fails") {
+      fail("simulated read failure");
+    }
+    if (mode === "unsupported") {
+      fail("unexpected argument 'code' found", 2);
+    }
+    process.stdout.write(JSON.stringify(accounts()) + "\n");
+    return;
+  }
+
+  if (args[2] === "view") {
+    requireFlags(["--json", "--offline", "--no-input"]);
+    const id = args[3] || "";
+    const known = accounts().some((a) => a.id === id) || (mode === "sync-updated" && id === NEW_SYNC_ID);
+    // Enforce that the plugin passes an account id, never a display name.
+    if (!known) fail("expected an account id; use account ids from code list", 2);
+    if (id === "77777777-7777-4777-8777-777777777777") {
+      fail("simulated view failure");
+    }
+    if (id === "88888888-8888-4888-8888-888888888888") {
+      process.stdout.write("not json at all\n");
+      return;
+    }
+    if (id === "44444444-4444-4444-8444-444444444444") {
+      process.stdout.write(JSON.stringify({ id, name: "Example HOTP", issuer: "Example", accountName: "hotp@example.com", type: "hotp", otp: "123456", validUntil: iso(25) }) + "\n");
+      return;
+    }
+    const view = views(id);
+    if (!view) fail("cannot generate code");
+    process.stdout.write(JSON.stringify(view) + "\n");
+    return;
+  }
+
+  fail("unknown auth code command", 2);
+}
+
+main();

@@ -1,0 +1,2 @@
+singleton EnteBridge EnteBridge.qml
+singleton EntePaths EntePaths.qml
