@@ -1,0 +1,118 @@
+{
+  "id": "wallpaper-ascii",
+  "name": "Wallpaper ASCII",
+  "description": "Renders the current wallpaper as monospace ASCII characters on the desktop, on the GPU. Resolution, character ramp and colour handling - original colours, one mono colour, or 1-bit - are configurable. Still images, GIFs and videos all work, at the wallpaper's own frame rate.",
+  "version": "0.2.1",
+  "type": "quickshell",
+  "category": "appearance",
+  "author": {
+    "name": "verbrannter-toast",
+    "url": "https://github.com/verbrannter-toast"
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "short_text",
+  "mediaurl": "screenshot.jpg",
+  "screenshots": [
+    "screenshot.jpg"
+  ],
+  "keywords": [
+    "wallpaper",
+    "ascii",
+    "desktop",
+    "art",
+    "retro",
+    "text",
+    "terminal"
+  ],
+  "capabilities": [
+    "background",
+    "files:read"
+  ],
+  "shell-compat": {
+    "min": "2.6.3"
+  },
+  "backgroundWidgets": [
+    {
+      "id": "wallpaperAscii",
+      "name": "Wallpaper ASCII",
+      "component": "AsciiWidget.qml",
+      "z": 1
+    }
+  ],
+  "settings": [
+    {
+      "id": "columns",
+      "label": "Columns",
+      "description": "How many character columns wide the art is. Rows follow the screen height, so this is the resolution knob.",
+      "group": "Look",
+      "icon": "grid_on",
+      "type": "number",
+      "default": 200,
+      "min": 40,
+      "max": 1000,
+      "step": 10
+    },
+    {
+      "id": "font_family",
+      "label": "Font",
+      "description": "Monospace font for the art. Leave empty to use the system monospace font.",
+      "group": "Look",
+      "icon": "font_download",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "id": "ramp",
+      "label": "Characters",
+      "description": "The ramp from darkest to lightest, for example @%#*+=-:. — more characters means finer detail.",
+      "group": "Look",
+      "icon": "text_fields",
+      "type": "text",
+      "default": "@%#*+=-:. "
+    },
+    {
+      "id": "invert_ramp",
+      "label": "Invert ramp",
+      "description": "Bright areas get the dense characters instead of the dark ones.",
+      "group": "Look",
+      "icon": "invert_colors",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "id": "color_mode",
+      "label": "Color mode",
+      "description": "Original tints each character with the wallpaper's colour; Mono uses one colour; 1-bit keeps two characters and a brightness cut.",
+      "group": "Colors",
+      "icon": "palette",
+      "type": "enum",
+      "default": "Original",
+      "options": [
+        "Original",
+        "Mono",
+        "1-bit"
+      ]
+    },
+    {
+      "id": "mono_color",
+      "label": "Mono color",
+      "description": "Hex colour for Mono and 1-bit modes, for example #ff8800. Empty uses the theme's text colour.",
+      "group": "Colors",
+      "icon": "colorize",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "id": "threshold",
+      "label": "1-bit cut",
+      "description": "Pixels darker than this brightness become the first ramp character in 1-bit mode.",
+      "group": "Colors",
+      "icon": "compare_arrows",
+      "type": "number",
+      "default": 50,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    }
+  ]
+}
