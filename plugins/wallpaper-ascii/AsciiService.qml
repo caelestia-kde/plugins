@@ -33,6 +33,7 @@ Item {
             ramp = "@%#*+=-:. ";
         AsciiStore.ramp = ramp;
         AsciiStore.invertRamp = root.boolSetting("invert_ramp", false);
+        AsciiStore.hideWallpaper = root.boolSetting("hide_wallpaper", false);
         const mode = String(cfg.value("color_mode", "Original"));
         AsciiStore.colorMode = ["Original", "Mono", "1-bit"].includes(mode) ? mode : "Original";
         AsciiStore.monoColor = String(cfg.value("mono_color", ""));

@@ -2,7 +2,7 @@
   "id": "wallpaper-ascii",
   "name": "Wallpaper ASCII",
   "description": "Renders the current wallpaper as monospace ASCII characters on the desktop, on the GPU. Resolution, character ramp and colour handling - original colours, one mono colour, or 1-bit - are configurable. Still images, GIFs and videos all work, at the wallpaper's own frame rate.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "type": "quickshell",
   "category": "appearance",
   "author": {
@@ -76,6 +76,15 @@
       "description": "Bright areas get the dense characters instead of the dark ones.",
       "group": "Look",
       "icon": "invert_colors",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "id": "hide_wallpaper",
+      "label": "Hide wallpaper",
+      "description": "Hides the wallpaper behind the glyphs so the gaps between characters stay dark. Off shows the wallpaper through the gaps.",
+      "group": "Look",
+      "icon": "wallpaper",
       "type": "toggle",
       "default": false
     },

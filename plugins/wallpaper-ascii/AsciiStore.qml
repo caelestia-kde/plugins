@@ -15,6 +15,9 @@ QtObject {
     property string fontFamily: ""
     property string ramp: "@%#*+=-:. "
     property bool invertRamp: false
+    // Hide the wallpaper behind the glyphs: dark gaps between the characters
+    // instead of the wallpaper showing through them.
+    property bool hideWallpaper: false
     // "Original" tints each character, "Mono" paints the ramp with one colour,
     // "1-bit" keeps two characters and a brightness cut.
     property string colorMode: "Original"

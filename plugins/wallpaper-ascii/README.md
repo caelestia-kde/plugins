@@ -58,6 +58,7 @@ for f in shaders/*.frag; do qsb --qt6 -o "$f.qsb" "$f"; done
 | Font | *(system monospace)* | Monospace font for the art. |
 | Characters | `@%#*+=-:. ` | The ramp from darkest to lightest. More characters, finer detail. |
 | Invert ramp | off | Bright areas get the dense characters instead of the dark ones. |
+| Hide wallpaper | off | Hides the wallpaper behind the glyphs, leaving dark gaps between characters; off shows the wallpaper through them. |
 | Color mode | Original | **Original** tints each character with the wallpaper's colour; **Mono** paints the whole ramp with one colour; **1-bit** keeps two characters and a brightness cut. |
 | Mono color | *(theme text colour)* | Hex colour for Mono and 1-bit, e.g. `#ff8800`. |
 | 1-bit cut | 50 | Brightness (0–100) at which 1-bit mode switches to the light character. |

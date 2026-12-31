@@ -18,12 +18,14 @@ void main()
 {
     vec2 cell = floor(qt_TexCoord0 * grid);
     // Four bilinear fetches average the same sixteen texels as a 4x4 box:
-    // each fetch lands exactly between four texels, so its four weights are
-    // even, and averaging the four fetches gives the block average.
+    // a texel centre sits at half-integer texel coords, so sampling at
+    // integer coords (t = 4*cell + 1 and 4*cell + 3) lands exactly between
+    // four texel centres; each fetch blends them at 0.25, and the four
+    // fetches together cover every texel of the block once.
     vec3 sum = vec3(0.0);
     for (int qy = 0; qy < 2; ++qy)
         for (int qx = 0; qx < 2; ++qx)
-            sum += texture(source, (cell + vec2(0.125 + 0.5 * float(qx),
-                                                0.125 + 0.5 * float(qy))) / grid).rgb;
+            sum += texture(source, (cell + vec2(0.25 + 0.5 * float(qx),
+                                                0.25 + 0.5 * float(qy))) / grid).rgb;
     fragColor = vec4(sum / 4.0, 1.0);
 }

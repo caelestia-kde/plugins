@@ -27,8 +27,9 @@ void main()
     vec2 pos = qt_TexCoord0 * itemSize;
     vec2 cell = floor(pos / cellSize);
 
-    // Gaps between glyphs stay transparent: the wallpaper the art samples from
-    // keeps showing through them, which is the whole look of the art.
+    // Gaps between glyphs stay transparent: the wallpaper shows through them
+    // while it is drawn behind the widget. hide_wallpaper hides it again for
+    // dark gaps; the plugin's own copy never renders here.
     if (cell.x >= grid.x || cell.y >= grid.y) {
         fragColor = vec4(0.0);
         return;

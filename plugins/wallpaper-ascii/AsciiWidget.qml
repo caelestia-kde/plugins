@@ -82,11 +82,9 @@ Item {
 
     readonly property Item textureSource: root.useOwnCopy ? ownWallpaper : root.wallpaperLayer
 
-    // Loaded asynchronously by the shell, so keep looking until it is there -
-    // and keep looking after that: if the shell ever rebuilds the background
-    // window, a stale layer pointer would freeze the art on an old picture.
-    // A failed look keeps whatever we already have, so a momentary miss
-    // cannot hide working art.
+    // Loaded asynchronously by the shell, so keep looking until it is there.
+    // If the shell rebuilds the background window it rebuilds this widget
+    // with it, so one search per widget lifetime is enough.
     Timer {
         interval: 500
         repeat: true
@@ -117,9 +115,10 @@ Item {
         sourceRect: Qt.rect(0, 0, root.cols * root.cellW, root.rows * root.cellH)
         textureSize: Qt.size(root.cols * 4, root.rows * 4)
         // With the shell's own layer, keep it drawing behind the widget so
-        // the wallpaper shows through the gaps between glyphs. Our own copy
-        // must stay hidden, or it would appear on the desktop next to the art.
-        hideSource: root.useOwnCopy
+        // the wallpaper shows through the gaps between glyphs; hide_wallpaper
+        // hides it again for dark gaps. Our own copy must stay hidden, or it
+        // would appear on the desktop next to the art.
+        hideSource: root.useOwnCopy || AsciiStore.hideWallpaper
     }
 
     ShaderEffect {
