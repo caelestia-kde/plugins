@@ -40,7 +40,10 @@ Where the picture comes from depends on the shell's **Wallpaper engine** setting
 
 ## Building the shaders
 
-The compiled `.qsb` files are included. After editing a `.frag`, rebuild with Qt
+The widget loads the compiled `.qsb` files. They are not part of a plugin
+branch: CI on `main` compiles every `.frag` with `pyside6-qsb --qt6`, and the
+index job commits the results next to `index.json`, so a branch picks them up
+when it merges `main`. Locally, after editing a `.frag`, rebuild with Qt
 Shader Tools:
 
 ```sh

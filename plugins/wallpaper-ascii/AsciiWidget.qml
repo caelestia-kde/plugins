@@ -82,13 +82,21 @@ Item {
 
     readonly property Item textureSource: root.useOwnCopy ? ownWallpaper : root.wallpaperLayer
 
-    // Loaded asynchronously by the shell, so keep looking until it is there.
+    // Loaded asynchronously by the shell, so keep looking until it is there -
+    // and keep looking after that: if the shell ever rebuilds the background
+    // window, a stale layer pointer would freeze the art on an old picture.
+    // A failed look keeps whatever we already have, so a momentary miss
+    // cannot hide working art.
     Timer {
         interval: 500
         repeat: true
         triggeredOnStart: true
-        running: !root.useOwnCopy && root.wallpaperLayer === null
-        onTriggered: root.wallpaperLayer = root.findWallpaperLayer()
+        running: !root.useOwnCopy
+        onTriggered: {
+            const found = root.findWallpaperLayer();
+            if (found !== null && found !== root.wallpaperLayer)
+                root.wallpaperLayer = found;
+        }
     }
 
     readonly property bool previewing: Wallpapers.previewing
@@ -132,7 +140,6 @@ Item {
         textureSize: root.grid
         hideSource: true
         smooth: false
-        live: true
     }
 
     // The ramp, one character per cell, drawn once. Glyphs are laid out large

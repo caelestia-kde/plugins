@@ -17,9 +17,13 @@ layout(binding = 1) uniform sampler2D source;
 void main()
 {
     vec2 cell = floor(qt_TexCoord0 * grid);
+    // Four bilinear fetches average the same sixteen texels as a 4x4 box:
+    // each fetch lands exactly between four texels, so its four weights are
+    // even, and averaging the four fetches gives the block average.
     vec3 sum = vec3(0.0);
-    for (int y = 0; y < 4; ++y)
-        for (int x = 0; x < 4; ++x)
-            sum += texture(source, (cell + (vec2(x, y) + 0.5) / 4.0) / grid).rgb;
-    fragColor = vec4(sum / 16.0, 1.0);
+    for (int qy = 0; qy < 2; ++qy)
+        for (int qx = 0; qx < 2; ++qx)
+            sum += texture(source, (cell + vec2(0.125 + 0.5 * float(qx),
+                                                0.125 + 0.5 * float(qy))) / grid).rgb;
+    fragColor = vec4(sum / 4.0, 1.0);
 }
