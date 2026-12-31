@@ -2,7 +2,7 @@
   "id": "wallpaper-ascii",
   "name": "Wallpaper ASCII",
   "description": "Renders the current wallpaper as monospace ASCII characters on the desktop, on the GPU. Resolution, character ramp and colour handling are configurable. Still images, GIFs and videos all work, at the wallpaper's own frame rate.",
-  "version": "0.2.2",
+  "version": "1.0.0",
   "type": "quickshell",
   "category": "appearance",
   "author": {
