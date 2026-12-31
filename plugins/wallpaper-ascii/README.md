@@ -7,12 +7,7 @@ looking like a terminal printout of the picture behind it.
 
 Still images, GIFs and videos all work: the art follows along frame by frame.
 
-![The wallpaper as ASCII art](screenshot.jpg)
-
-The art follows the wallpaper: dark clouds become dense characters, the bright
-nebula core becomes the light end of the ramp, and individual stars survive as
-sparse bright cells. It re-samples automatically whenever the wallpaper changes,
-and for animated wallpapers it keeps sampling while they play.
+![ASCII art demo](screenshot.jpg)
 
 ## How it works
 
@@ -68,15 +63,7 @@ Settings changes take effect immediately (the plugin reloads itself).
 ## Performance notes
 
 The work is done per screen pixel on the GPU, so the number of columns has little
-effect on cost.
-
-## Install
-
-Copy this folder to `~/.config/caelestia/plugins/wallpaper-ascii/`, enable it in
-Nexus → Plugins and grant its capabilities (`background`, `files:read`). Or contribute it to the community store: copy the folder into
-`plugins/` of [caelestia-kde-plugins](https://github.com/caelestia-kde-plugins)
-and open a pull request; it passes `scripts/validate.py` and
-`scripts/check_safety.py` as-is.
+effect on cost. iGPU performance hasn't been tested yet!
 
 ## Limits
 

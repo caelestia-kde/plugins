@@ -1,7 +1,7 @@
 {
   "id": "wallpaper-ascii",
   "name": "Wallpaper ASCII",
-  "description": "Renders the current wallpaper as monospace ASCII characters on the desktop, on the GPU. Resolution, character ramp and colour handling - original colours, one mono colour, or 1-bit - are configurable. Still images, GIFs and videos all work, at the wallpaper's own frame rate.",
+  "description": "Renders the current wallpaper as monospace ASCII characters on the desktop, on the GPU. Resolution, character ramp and colour handling are configurable. Still images, GIFs and videos all work, at the wallpaper's own frame rate.",
   "version": "0.2.2",
   "type": "quickshell",
   "category": "appearance",
@@ -21,8 +21,7 @@
     "desktop",
     "art",
     "retro",
-    "text",
-    "terminal"
+    "text"
   ],
   "capabilities": [
     "background",
@@ -73,7 +72,7 @@
     {
       "id": "invert_ramp",
       "label": "Invert ramp",
-      "description": "Bright areas get the dense characters instead of the dark ones.",
+      "description": "Bright areas get the dense characters instead of the dark ones. (Useful for light wallpapers when using dark mode and vice versa.)",
       "group": "Look",
       "icon": "invert_colors",
       "type": "toggle",
