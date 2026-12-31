@@ -116,7 +116,10 @@ Item {
         sourceItem: root.shown || root.useOwnCopy ? root.textureSource : null
         sourceRect: Qt.rect(0, 0, root.cols * root.cellW, root.rows * root.cellH)
         textureSize: Qt.size(root.cols * 4, root.rows * 4)
-        hideSource: true
+        // With the shell's own layer, keep it drawing behind the widget so
+        // the wallpaper shows through the gaps between glyphs. Our own copy
+        // must stay hidden, or it would appear on the desktop next to the art.
+        hideSource: root.useOwnCopy
     }
 
     ShaderEffect {
@@ -201,7 +204,6 @@ Item {
         property real invertRamp: AsciiStore.invertRamp ? 1 : 0
         property real cut: AsciiStore.threshold / 100
         property color monoColor: root.monoColor
-        property color backgroundColor: Colours.palette.m3background
 
         fragmentShader: Qt.resolvedUrl("shaders/ascii.frag.qsb")
     }
