@@ -85,7 +85,7 @@
       "group": "Look",
       "icon": "wallpaper",
       "type": "toggle",
-      "default": false
+      "default": true
     },
     {
       "id": "color_mode",
